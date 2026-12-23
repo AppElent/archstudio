@@ -23,7 +23,7 @@ export const Route = createFileRoute("/diagrams/$id")({
 });
 
 const toolbarBtn =
-	"rounded-md border border-neutral-200 px-2.5 py-2 text-sm hover:bg-neutral-100";
+	"rounded-md border border-neutral-200 px-2.5 py-2 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800";
 
 const SAVE_DEBOUNCE_MS = 1000;
 
@@ -38,6 +38,8 @@ type Draft = { source: string; base: string } | null;
 // diagram creates a new editor. Never persist private source to local storage.
 function DiagramSession() {
 	const [draft, setDraft] = useState<Draft>(null);
+	// A pending request can outlive the editor during a reconnect.
+	const [saving, setSaving] = useState(false);
 	useBlocker({
 		disabled: !draft,
 		enableBeforeUnload: !!draft,
@@ -46,7 +48,12 @@ function DiagramSession() {
 	});
 	return (
 		<SessionGate>
-			<DiagramEditor draft={draft} setDraft={setDraft} />
+			<DiagramEditor
+				draft={draft}
+				setDraft={setDraft}
+				saving={saving}
+				setSaving={setSaving}
+			/>
 		</SessionGate>
 	);
 }
@@ -54,7 +61,11 @@ function DiagramSession() {
 function DiagramEditor({
 	draft,
 	setDraft,
+	saving,
+	setSaving,
 }: {
+	saving: boolean;
+	setSaving: Dispatch<SetStateAction<boolean>>;
 	draft: Draft;
 	setDraft: Dispatch<SetStateAction<Draft>>;
 }) {
@@ -69,13 +80,16 @@ function DiagramEditor({
 
 	// After reconnecting, let the user review a surviving draft before saving.
 	const [needsRetry, setNeedsRetry] = useState(!!draft);
-	const [saving, setSaving] = useState(false);
 	const [codeOpen, setCodeOpen] = useState(() =>
 		typeof window === "undefined" ? true : window.innerWidth >= 768,
 	);
 	const [versionsOpen, setVersionsOpen] = useState(false);
 	const [shareOpen, setShareOpen] = useState(false);
 	const [aiOpen, setAiOpen] = useState(false);
+
+	// A late acknowledgement clears the draft and ends recovery. A new
+	// edit should autosave normally, even after the editor remounted.
+	if (!draft && needsRetry) setNeedsRetry(false);
 
 	const ready = isAuthenticated && !!diagram;
 	useEffect(() => {
@@ -100,7 +114,16 @@ function DiagramEditor({
 			}
 		}, SAVE_DEBOUNCE_MS);
 		return () => clearTimeout(timer);
-	}, [draft, diagramId, update, ready, saving, needsRetry, setDraft]);
+	}, [
+		draft,
+		diagramId,
+		update,
+		ready,
+		saving,
+		needsRetry,
+		setDraft,
+		setSaving,
+	]);
 
 	if (diagram === undefined) {
 		return (
@@ -131,6 +154,7 @@ function DiagramEditor({
 					</Link>
 					<input
 						key={diagram.title}
+						aria-label="Diagram title"
 						defaultValue={diagram.title}
 						onBlur={(e) => {
 							const title = e.target.value.trim();
@@ -138,12 +162,12 @@ function DiagramEditor({
 								update({ diagramId, title });
 							}
 						}}
-						className="min-w-0 flex-1 rounded-md border border-transparent px-2 py-1.5 text-lg font-semibold hover:border-neutral-200 focus:border-neutral-200 focus:outline-none"
+						className="min-w-32 flex-1 rounded-md border border-transparent px-2 py-1.5 text-lg font-semibold hover:border-neutral-200 focus:border-neutral-200 focus:outline-none"
 					/>
-					<span className="rounded-full border border-neutral-200 px-2 py-0.5 text-[11px] uppercase tracking-wide text-neutral-500">
+					<span className="rounded-full border border-neutral-200 px-2 py-0.5 text-[11px] uppercase tracking-wide text-neutral-600 dark:text-neutral-300">
 						{diagram.type}
 					</span>
-					<span className="w-16 text-right text-xs text-neutral-400">
+					<span className="w-16 text-right text-xs text-neutral-700 dark:text-neutral-300">
 						{saving ? "Saving…" : draft ? "Unsaved" : "Saved"}
 					</span>
 					<button
@@ -182,7 +206,7 @@ function DiagramEditor({
 					</button>
 				</header>
 
-				{needsRetry && draft ? (
+				{needsRetry && draft && !saving ? (
 					<div
 						role="alert"
 						className="mb-3 flex flex-wrap items-center gap-2 text-sm"
@@ -211,6 +235,20 @@ function DiagramEditor({
 							{diagram.source !== draft.base
 								? "Replace saved diagram"
 								: "Retry save"}
+						</button>
+						<button
+							type="button"
+							className={toolbarBtn}
+							onClick={() => {
+								if (
+									window.confirm(
+										"Discard your unsaved changes and use the saved diagram?",
+									)
+								)
+									setDraft(null);
+							}}
+						>
+							Discard draft
 						</button>
 					</div>
 				) : null}

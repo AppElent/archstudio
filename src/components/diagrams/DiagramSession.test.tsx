@@ -174,3 +174,52 @@ it("uses the last acknowledged source when typing during a save", async () => {
 		expectedSource: "First",
 	});
 });
+
+it("resumes autosave when the outstanding save completes after reconnect", async () => {
+	let finish = () => {};
+	update.mockImplementationOnce(
+		() =>
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const { rerender } = render(<Page />);
+	typeDraft("First");
+	await debounce();
+	backend.isAuthenticated = false;
+	rerender(<Page />);
+	backend.isAuthenticated = true;
+	rerender(<Page />);
+	await act(async () => finish());
+	expect(screen.getByText("Saved")).toBeDefined();
+	typeDraft("Second");
+	await debounce();
+	expect(update).toHaveBeenCalledTimes(2);
+});
+
+it("allows keeping the stored version without writing or silently losing the draft", async () => {
+	update.mockRejectedValueOnce(new Error("conflict"));
+	const confirm = vi
+		.spyOn(window, "confirm")
+		.mockReturnValueOnce(false)
+		.mockReturnValueOnce(true);
+	try {
+		const { rerender } = render(<Page />);
+		typeDraft("Local");
+		await debounce();
+		read.mockReturnValue({
+			source: "Other tab",
+			title: "Example",
+			type: "mermaid",
+		});
+		rerender(<Page />);
+		fireEvent.click(screen.getByText("Discard draft"));
+		expect(screen.getByDisplayValue("Local")).toBeDefined();
+		fireEvent.click(screen.getByText("Discard draft"));
+		expect(screen.getByDisplayValue("Other tab")).toBeDefined();
+		await debounce();
+		expect(update).toHaveBeenCalledOnce();
+	} finally {
+		confirm.mockRestore();
+	}
+});
