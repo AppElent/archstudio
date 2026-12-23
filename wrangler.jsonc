@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "archstudio",
-  "compatibility_date": "2025-09-02",
+  "compatibility_date": "2026-12-01",
   "compatibility_flags": [
     "nodejs_compat"
   ],
@@ -17,5 +17,12 @@
       "workers_dev": true,
       "routes": []
     }
-  }
+  },
+  "routes": [
+    {
+      "pattern": "archstudio.appelent.nl",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": true
 }

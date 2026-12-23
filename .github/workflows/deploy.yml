@@ -1,0 +1,37 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'designs/**'
+      - 'docs/**'
+      - '*.md'
+  workflow_dispatch:
+
+# Never cancel a deploy mid-flight; queue behind the previous one instead.
+# Staging and production share one group: when they share a Convex backend,
+# two runs must never deploy or migrate it at once, or one run's migration
+# step would read the other's code. GitHub keeps one waiting run per group and
+# a newer run replaces it (shown as cancelled); the newer run deploys the
+# newer main to both environments. A manual run from another ref gets a group
+# of its own, so it never replaces a waiting run for main and then fails at
+# the ref guard, leaving production behind.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'deploy' || format('deploy-refused-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  # Required checks can be bypassed by admins, so check again before shipping.
+  checks:
+    uses: ./.github/workflows/ci.yml
+    permissions: { contents: read }
+
+  production:
+    needs: checks
+    if: vars.PRODUCTION_RELEASE == 'archstudio.appelent.nl'
+    uses: ./.github/workflows/deploy-web.yml
+    permissions: { contents: read, actions: read }
+    with:
+      environment: production
+      worker: archstudio
+    secrets: inherit

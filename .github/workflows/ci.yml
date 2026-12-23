@@ -1,11 +1,10 @@
 name: CI
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   # Keep the id `check` and give the job no `name:` or matrix: the main ruleset requires
   # a status check named `check`, and Software Factory reads it as the typecheck, tests,
@@ -26,3 +25,4 @@ jobs:
       - run: pnpm verify
       - run: node scripts/test-preview-cleanup.mjs
       - run: pnpm build
+      - run: node scripts/guard-worker.mjs production
