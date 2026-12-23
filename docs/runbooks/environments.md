@@ -11,7 +11,7 @@ The Convex project is `eric-jansen:roadmaps`. Its development backend is `quixot
 
 | Infisical folder | Tier | Keys | Source |
 | --- | --- | --- | --- |
-| `/` | dev, staging, prod | `clerk-publishable-key`, `clerk-jwt-issuer-domain` | Shared AppElent Clerk instance for that tier, JWT template `convex` |
+| `/` | dev, staging, prod | `clerk-publishable-key`, `clerk-jwt-issuer-domain` | Shared AppElent Clerk instance for that tier, native Convex integration with audience `convex` |
 | `/` | dev, staging, prod | `cloudflare-account-id`, `cloudflare-account-token` | Cloudflare Workers account and scoped deploy token |
 | `/archstudio` | dev | `convex-url`, `convex-deployment` | Convex development URL and selector `dev:quixotic-eel-62` |
 | `/archstudio` | dev, staging, prod | `convex-deploy-key` | Convex project settings, respectively development, preview and production keys |
@@ -24,4 +24,4 @@ Inspect `pnpm env:plan dev`, `pnpm env:plan preview --pr <number>` and `pnpm env
 
 ## Preserve account access
 
-Before changing Clerk in production, compare the current issuer with the intended issuer. If they differ, keep the current issuer until an authorized migration can prove each old and new subject belongs to the same person. Never infer identity from an unverified email. Rehearse on isolated copies, inventory ownership and sharing, reject ambiguous mappings and verify every user's access before cutover. Retain the old issuer and subject mapping for rollback. Do not mix issuer changes and production data rewrites in the deployment workflow.
+Follow the [account continuity rehearsal](account-continuity.md). Before changing Clerk in production, compare the current issuer with the intended issuer. If they differ, keep the current issuer until an authorized migration can prove each old and new subject belongs to the same person. Never infer identity from an unverified email. Rehearse on isolated copies, inventory ownership and sharing, reject ambiguous mappings and verify every user's access before cutover. Retain the old issuer and subject mapping for rollback. Do not mix issuer changes and production data rewrites in the deployment workflow.
