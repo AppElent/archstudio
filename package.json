@@ -25,7 +25,7 @@
     "lint:fix": "biome check --write",
     "check": "biome check && node docs/standards/convex/check-convex-api.mjs",
     "cf-typegen": "wrangler types",
-    "verify": "pnpm env:check && node scripts/test-environments.mjs && pnpm check && node scripts/check-project.mjs --strict && pnpm typecheck && pnpm test",
+    "verify": "pnpm env:check && node scripts/test-environments.mjs && node --test scripts/test-account-continuity.mjs && pnpm check && node scripts/check-project.mjs --strict && pnpm typecheck && pnpm test",
     "env:check": "node scripts/env.mjs check",
     "env:plan": "node scripts/env.mjs plan",
     "env:apply": "node scripts/env.mjs apply",

@@ -44,7 +44,7 @@ export const ENTRIES = [
 	{
 		key: "clerkJwtIssuerDomain",
 		infisicalKey: "clerk-jwt-issuer-domain",
-		description: "Issuer of the Clerk convex JWT template. Local and dev share one backend.",
+		description: "Clerk issuer for the Convex audience. Local and dev share one backend.",
 		secret: false,
 		lands: {
 			"convex-functions": {

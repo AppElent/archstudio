@@ -63,19 +63,26 @@ export function ChatPanel({
 	docRef: DocRef;
 	onClose?: () => void;
 }) {
-	const { getToken } = useAuth();
+	const { getToken, sessionClaims } = useAuth();
+	// Match ConvexProviderWithClerk. Shared Clerk includes the audience in
+	// its normal session. Existing installations may still use the template.
+	const nativeConvex = sessionClaims?.aud === "convex";
 	const [input, setInput] = useState("");
 	const bottomRef = useRef<HTMLDivElement>(null);
 
 	const connection = useMemo(
 		() =>
-			fetchServerSentEvents("/api/chat", async () => ({
-				headers: {
-					Authorization: `Bearer ${await getToken({ template: "convex" })}`,
-				},
-				body: { docRef },
-			})),
-		[getToken, docRef],
+			fetchServerSentEvents("/api/chat", async () => {
+				const token = nativeConvex
+					? await getToken()
+					: await getToken({ template: "convex" });
+				if (!token) throw new Error("Sign in again to use the AI assistant.");
+				return {
+					headers: { Authorization: `Bearer ${token}` },
+					body: { docRef },
+				};
+			}),
+		[getToken, docRef, nativeConvex],
 	);
 
 	// Changing documents must create a new chat client and clear its history.

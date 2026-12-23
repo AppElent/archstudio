@@ -4,15 +4,20 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const useChatMock = vi.fn();
+const { getToken, connection } = vi.hoisted(() => ({
+	getToken: vi.fn().mockResolvedValue("jwt"),
+	connection: vi.fn((_url: string, _options: () => Promise<unknown>) => ({})),
+}));
+let aud: string | undefined;
 
 vi.mock("@tanstack/ai-react", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/ai-react")>()),
 	useChat: (...args: unknown[]) => useChatMock(...args),
-	fetchServerSentEvents: vi.fn(() => ({})),
+	fetchServerSentEvents: connection,
 }));
 
 vi.mock("@clerk/react", () => ({
-	useAuth: () => ({ getToken: vi.fn().mockResolvedValue("jwt") }),
+	useAuth: () => ({ getToken, sessionClaims: { aud } }),
 }));
 
 import { ChatPanel } from "@/components/ai/ChatPanel";
@@ -25,9 +30,31 @@ const baseChat = {
 	stop: vi.fn(),
 };
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	aud = undefined;
+	getToken.mockClear();
+	connection.mockClear();
+});
 
 describe("ChatPanel", () => {
+	it.each(["convex", undefined])(
+		"chooses the matching chat token for audience %s",
+		async (audience) => {
+			aud = audience;
+			useChatMock.mockReturnValue(baseChat);
+			render(<ChatPanel docRef={{ kind: "roadmap", id: "rm1" }} />);
+			const [, options] = vi.mocked(connection).mock.calls[0];
+			expect(await options()).toMatchObject({
+				headers: { Authorization: "Bearer jwt" },
+			});
+			if (audience) expect(getToken).toHaveBeenCalledWith();
+			else expect(getToken).toHaveBeenCalledWith({ template: "convex" });
+			getToken.mockResolvedValueOnce(null);
+			await expect(options()).rejects.toThrow("Sign in again");
+		},
+	);
+
 	it("renders text parts and tool chips", () => {
 		useChatMock.mockReturnValue({
 			...baseChat,
