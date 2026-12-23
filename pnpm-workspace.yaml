@@ -5,8 +5,6 @@ onlyBuiltDependencies:
   - sharp # image processing, native binary
 
 minimumReleaseAge: 4320 # 3 days — blocks the worm/account-takeover window
-minimumReleaseAgeExclude:
-  - "@appelent/*" # our own registry, always trusted
 
 # Persisted `pnpm approve-builds` decisions (pnpm 11 records these here,
 # separately from onlyBuiltDependencies above).

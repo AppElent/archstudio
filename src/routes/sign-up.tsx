@@ -1,16 +1,16 @@
-import { AuthCard, SignUpForm } from "@appelent/auth";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { SignUp } from "@clerk/react";
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/sign-up")({
 	ssr: false,
+	head: () => ({ meta: [{ title: "Create your account — ArchStudio" }] }),
 	component: SignUpPage,
 });
 
 function SignUpPage() {
-	const navigate = useNavigate();
 	return (
-		<AuthCard title="Create your account">
-			<SignUpForm onSuccess={() => navigate({ to: "/dashboard" })} />
-		</AuthCard>
+		<main className="flex min-h-screen items-center justify-center p-4">
+			<SignUp routing="hash" fallbackRedirectUrl="/dashboard" />
+		</main>
 	);
 }

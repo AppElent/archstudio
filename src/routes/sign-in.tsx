@@ -1,26 +1,16 @@
-import { AuthCard, SignInForm } from "@appelent/auth";
-import { useAuth } from "@clerk/clerk-react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { SignIn } from "@clerk/react";
+import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/sign-in")({
 	ssr: false,
+	head: () => ({ meta: [{ title: "Sign in — ArchStudio" }] }),
 	component: SignInPage,
 });
 
 function SignInPage() {
-	const navigate = useNavigate();
-	const { isSignedIn } = useAuth();
-
-	useEffect(() => {
-		if (isSignedIn) {
-			navigate({ to: "/dashboard" });
-		}
-	}, [isSignedIn, navigate]);
-
 	return (
-		<AuthCard title="Sign in" subtitle="Welcome back to ArchStudio.">
-			<SignInForm onSuccess={() => navigate({ to: "/dashboard" })} />
-		</AuthCard>
+		<main className="flex min-h-screen items-center justify-center p-4">
+			<SignIn routing="hash" fallbackRedirectUrl="/dashboard" />
+		</main>
 	);
 }
