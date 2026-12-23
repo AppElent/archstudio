@@ -9,28 +9,23 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SignUpRouteImport } from './routes/sign-up'
-import { Route as SignInRouteImport } from './routes/sign-in'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as RoadmapsIndexRouteImport } from './routes/roadmaps/index'
-import { Route as DiagramsIndexRouteImport } from './routes/diagrams/index'
-import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
-import { Route as ShareTokenRouteImport } from './routes/share/$token'
-import { Route as RoadmapsIdRouteImport } from './routes/roadmaps/$id'
-import { Route as DiagramsIdRouteImport } from './routes/diagrams/$id'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
+import { Route as DiagramsIndexRouteImport } from './routes/diagrams/index'
+import { Route as DiagramsIdRouteImport } from './routes/diagrams/$id'
+import { Route as RoadmapsIndexRouteImport } from './routes/roadmaps/index'
+import { Route as RoadmapsIdRouteImport } from './routes/roadmaps/$id'
+import { Route as ShareTokenRouteImport } from './routes/share/$token'
 import { Route as ShareDiagramTokenRouteImport } from './routes/share/diagram.$token'
 
-const SignUpRoute = SignUpRouteImport.update({
-  id: '/sign-up',
-  path: '/sign-up',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SignInRoute = SignInRouteImport.update({
-  id: '/sign-in',
-  path: '/sign-in',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -38,24 +33,14 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RoadmapsIndexRoute = RoadmapsIndexRouteImport.update({
-  id: '/roadmaps/',
-  path: '/roadmaps/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DiagramsIndexRoute = DiagramsIndexRouteImport.update({
-  id: '/diagrams/',
-  path: '/diagrams/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardIndexRoute = DashboardIndexRouteImport.update({
-  id: '/dashboard/',
-  path: '/dashboard/',
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountIndexRoute = AccountIndexRouteImport.update({
@@ -63,14 +48,19 @@ const AccountIndexRoute = AccountIndexRouteImport.update({
   path: '/account/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShareTokenRoute = ShareTokenRouteImport.update({
-  id: '/share/$token',
-  path: '/share/$token',
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RoadmapsIdRoute = RoadmapsIdRouteImport.update({
-  id: '/roadmaps/$id',
-  path: '/roadmaps/$id',
+const DashboardIndexRoute = DashboardIndexRouteImport.update({
+  id: '/dashboard/',
+  path: '/dashboard/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DiagramsIndexRoute = DiagramsIndexRouteImport.update({
+  id: '/diagrams/',
+  path: '/diagrams/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DiagramsIdRoute = DiagramsIdRouteImport.update({
@@ -78,9 +68,19 @@ const DiagramsIdRoute = DiagramsIdRouteImport.update({
   path: '/diagrams/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
+const RoadmapsIndexRoute = RoadmapsIndexRouteImport.update({
+  id: '/roadmaps/',
+  path: '/roadmaps/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoadmapsIdRoute = RoadmapsIdRouteImport.update({
+  id: '/roadmaps/$id',
+  path: '/roadmaps/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShareTokenRoute = ShareTokenRouteImport.update({
+  id: '/share/$token',
+  path: '/share/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShareDiagramTokenRoute = ShareDiagramTokenRouteImport.update({
@@ -201,18 +201,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/sign-up': {
-      id: '/sign-up'
-      path: '/sign-up'
-      fullPath: '/sign-up'
-      preLoaderRoute: typeof SignUpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sign-in': {
-      id: '/sign-in'
-      path: '/sign-in'
-      fullPath: '/sign-in'
-      preLoaderRoute: typeof SignInRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -222,32 +215,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/roadmaps/': {
-      id: '/roadmaps/'
-      path: '/roadmaps'
-      fullPath: '/roadmaps/'
-      preLoaderRoute: typeof RoadmapsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/diagrams/': {
-      id: '/diagrams/'
-      path: '/diagrams'
-      fullPath: '/diagrams/'
-      preLoaderRoute: typeof DiagramsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard/': {
-      id: '/dashboard/'
-      path: '/dashboard'
-      fullPath: '/dashboard/'
-      preLoaderRoute: typeof DashboardIndexRouteImport
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account/': {
@@ -257,18 +236,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/share/$token': {
-      id: '/share/$token'
-      path: '/share/$token'
-      fullPath: '/share/$token'
-      preLoaderRoute: typeof ShareTokenRouteImport
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/roadmaps/$id': {
-      id: '/roadmaps/$id'
-      path: '/roadmaps/$id'
-      fullPath: '/roadmaps/$id'
-      preLoaderRoute: typeof RoadmapsIdRouteImport
+    '/dashboard/': {
+      id: '/dashboard/'
+      path: '/dashboard'
+      fullPath: '/dashboard/'
+      preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/diagrams/': {
+      id: '/diagrams/'
+      path: '/diagrams'
+      fullPath: '/diagrams/'
+      preLoaderRoute: typeof DiagramsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/diagrams/$id': {
@@ -278,11 +264,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DiagramsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
+    '/roadmaps/': {
+      id: '/roadmaps/'
+      path: '/roadmaps'
+      fullPath: '/roadmaps/'
+      preLoaderRoute: typeof RoadmapsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roadmaps/$id': {
+      id: '/roadmaps/$id'
+      path: '/roadmaps/$id'
+      fullPath: '/roadmaps/$id'
+      preLoaderRoute: typeof RoadmapsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/share/$token': {
+      id: '/share/$token'
+      path: '/share/$token'
+      fullPath: '/share/$token'
+      preLoaderRoute: typeof ShareTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/share/diagram/$token': {
