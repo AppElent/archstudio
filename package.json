@@ -28,7 +28,8 @@
     "deploy": "pnpm run deploy:prod",
     "seed": "pnpm exec convex run seed:seedDemo",
     "deploy:dev": "pnpm exec convex dev --once && pnpm run build:development && wrangler deploy --env dev",
-    "deploy:prod": "pnpm exec convex deploy && pnpm run build && wrangler deploy"
+    "deploy:prod": "pnpm exec convex deploy && pnpm run build && wrangler deploy",
+    "verify": "pnpm check && pnpm typecheck && pnpm test"
   },
   "dependencies": {
     "@appelent/auth": "^0.1.0",

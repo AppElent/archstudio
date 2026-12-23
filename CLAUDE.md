@@ -73,14 +73,6 @@ Two layers in one repo:
 
 Deploy target is **Cloudflare Workers**; the wrangler app name is `archstudio` (`archstudio-dev` for the `env.dev` config, `archstudio-pr-<N>` for PR previews — see `.github/workflows/preview.yml`). Package manager is **pnpm**, pinned via `packageManager` in `package.json`.
 
-<!-- appelent-managed:start -->
-## Appelent Managed Project
-
-This is an Appelent-managed app. Opted-in features and their options are
-recorded in `appelent.json`. Feature definitions live in the `appelent`
-plugin (locally installed) or https://github.com/AppElent/appelent-packages
-(`skills/<feature>/FEATURE.md`).
-
-Before adding functionality that could apply to multiple apps, check the
-feature catalog first. To add or update a feature, use `/appelent`.
-<!-- appelent-managed:end -->
+<!-- appelent-guidelines:start -->
+@AGENTS.md
+<!-- appelent-guidelines:end -->
