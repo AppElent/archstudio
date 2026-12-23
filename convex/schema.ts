@@ -100,6 +100,13 @@ export const diagramSnapshotValidator = v.object({
 });
 
 export default defineSchema({
+	// One counter per subject, overwritten on the first request of a new UTC day.
+	aiUsage: defineTable({
+		userId: v.string(),
+		day: v.number(),
+		requests: v.number(),
+	}).index("by_user", ["userId"]),
+
 	roadmaps: defineTable({
 		userId: v.string(),
 		name: v.string(),

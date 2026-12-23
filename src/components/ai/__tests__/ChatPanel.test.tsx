@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+import { StreamHttpError } from "@tanstack/ai-react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const useChatMock = vi.fn();
 
-vi.mock("@tanstack/ai-react", () => ({
+vi.mock("@tanstack/ai-react", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@tanstack/ai-react")>()),
 	useChat: (...args: unknown[]) => useChatMock(...args),
 	fetchServerSentEvents: vi.fn(() => ({})),
 }));
@@ -92,6 +94,30 @@ describe("ChatPanel", () => {
 			(screen.getByPlaceholderText(/ask/i) as HTMLTextAreaElement).disabled,
 		).toBe(true);
 		expect(screen.getByRole("button", { name: /stop/i })).toBeDefined();
+	});
+
+	it("scopes chat by document and explains the UTC limit", () => {
+		useChatMock.mockReturnValue({
+			...baseChat,
+			error: new StreamHttpError("HTTP error", 429, null),
+		});
+		render(<ChatPanel docRef={{ kind: "diagram", id: "dg1" }} />);
+		expect(useChatMock).toHaveBeenLastCalledWith(
+			expect.objectContaining({ threadId: "diagram:dg1" }),
+		);
+		expect(screen.getByText(/Daily AI limit.*midnight UTC/)).toBeDefined();
+	});
+
+	it("offers a reset for long conversations", () => {
+		const clear = vi.fn();
+		useChatMock.mockReturnValue({
+			...baseChat,
+			clear,
+			error: new StreamHttpError("HTTP error", 413, null),
+		});
+		render(<ChatPanel docRef={{ kind: "diagram", id: "dg1" }} />);
+		fireEvent.click(screen.getByRole("button", { name: "Start new chat" }));
+		expect(clear).toHaveBeenCalledOnce();
 	});
 
 	it("shows errors inline", () => {
