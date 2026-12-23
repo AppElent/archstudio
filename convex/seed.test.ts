@@ -1,6 +1,7 @@
 import { convexTest } from "convex-test";
 import { expect, expectTypeOf, test } from "vitest";
 import { api, internal } from "./_generated/api";
+import { DEMO_DIAGRAMS } from "./lib/seed/diagrams";
 import { seedDemo } from "./seed";
 import schema from "./schema";
 
@@ -82,13 +83,29 @@ test("only internal callers can refresh the dedicated demo fixtures", async () =
 	const t = convexTest(schema, modules);
 	const owner = t.withIdentity({ subject: "user_seed_test" });
 	const roadmapId = await owner.mutation(api.roadmaps.create, {
-		name: "Keep roadmap", startDate: 1, endDate: 100,
+		name: "Keep roadmap",
+		startDate: 1,
+		endDate: 100,
 	});
 	const diagramId = await owner.mutation(api.diagrams.create, {
-		title: "Keep diagram", type: "mermaid", source: "graph TD",
+		title: "Keep diagram",
+		type: "mermaid",
+		source: "graph TD",
 	});
+	const shared = DEMO_DIAGRAMS.find((d) => d.shareToken)?.shareToken;
+	if (!shared?.startsWith("fixture-")) throw new Error("Missing shared fixture");
+	const legacy = shared.slice("fixture-".length);
+	await t.run((ctx) => ctx.db.patch(diagramId, { visibility: "link", shareToken: legacy }));
+	const before = await owner.query(api.roadmaps.getBundle, { roadmapId });
+	await expect(
+		// @ts-expect-error The removed caller-selected target must also fail at runtime.
+		t.mutation(internal.seed.seedDemo, { userId: "user_seed_test" }),
+	).rejects.toThrow();
 	await t.mutation(internal.seed.seedDemo, {});
 	await t.mutation(internal.seed.seedDemo, {});
+	expect(await owner.query(api.roadmaps.getBundle, { roadmapId })).toEqual(before);
+	expect(await t.query(api.sharing.getPublicDiagram, { shareToken: legacy })).toMatchObject({ _id: diagramId });
+	expect(await t.query(api.sharing.getPublicDiagram, { shareToken: shared })).toMatchObject({ userId: USER });
 	expect(await t.run((ctx) => ctx.db.get(roadmapId))).toMatchObject({ name: "Keep roadmap" });
 	expect(await t.run((ctx) => ctx.db.get(diagramId))).toMatchObject({ title: "Keep diagram" });
 });
