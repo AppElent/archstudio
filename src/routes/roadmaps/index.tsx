@@ -6,11 +6,16 @@ import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CreateRoadmapDialog } from "@/components/roadmaps/CreateRoadmapDialog";
 import { RoadmapCard } from "@/components/roadmaps/RoadmapCard";
+import { SessionGate } from "@/integrations/clerk/SessionGate";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/roadmaps/")({
 	ssr: false,
-	component: RoadmapsPage,
+	component: () => (
+		<SessionGate>
+			<RoadmapsPage />
+		</SessionGate>
+	),
 });
 
 function RoadmapsPage() {

@@ -1,9 +1,11 @@
-import { EditorState } from "@codemirror/state";
+import { Annotation, EditorState, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { basicSetup } from "codemirror";
 import { mermaid as mermaidLang } from "codemirror-lang-mermaid";
 import { useEffect, useRef } from "react";
 import type { DiagramType } from "@/lib/diagramEngines";
+
+const remoteChange = Annotation.define<boolean>();
 
 export function CodeEditorPanel({
 	value,
@@ -25,7 +27,10 @@ export function CodeEditorPanel({
 		const extensions = [
 			basicSetup,
 			EditorView.updateListener.of((update) => {
-				if (update.docChanged) {
+				if (
+					update.docChanged &&
+					!update.transactions.some((tr) => tr.annotation(remoteChange))
+				) {
 					onChangeRef.current(update.state.doc.toString());
 				}
 			}),
@@ -54,6 +59,10 @@ export function CodeEditorPanel({
 		const current = view.state.doc.toString();
 		if (value !== current) {
 			view.dispatch({
+				annotations: [
+					remoteChange.of(true),
+					Transaction.addToHistory.of(false),
+				],
 				changes: { from: 0, to: current.length, insert: value },
 			});
 		}

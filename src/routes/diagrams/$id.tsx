@@ -1,6 +1,6 @@
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import {
 	ArrowLeft,
@@ -8,17 +8,18 @@ import {
 	PanelLeftOpen,
 	Sparkles,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { ChatPanel } from "@/components/ai/ChatPanel";
 import { CodeEditorPanel } from "@/components/diagrams/CodeEditorPanel";
 import { DiagramPreview } from "@/components/diagrams/DiagramPreview";
 import { DiagramShareDialog } from "@/components/diagrams/DiagramShareDialog";
 import { DiagramVersionManager } from "@/components/diagrams/DiagramVersionManager";
+import { SessionGate } from "@/integrations/clerk/SessionGate";
 
 export const Route = createFileRoute("/diagrams/$id")({
 	ssr: false,
-	component: DiagramEditor,
+	component: DiagramPage,
 });
 
 const toolbarBtn =
@@ -26,7 +27,37 @@ const toolbarBtn =
 
 const SAVE_DEBOUNCE_MS = 1000;
 
-function DiagramEditor() {
+function DiagramPage() {
+	const { id } = Route.useParams();
+	return <DiagramSession key={id} />;
+}
+
+type Draft = { source: string } | null;
+
+// Keep a draft across a lost Convex connection. Changing the account or
+// diagram creates a new editor. Never persist private source to local storage.
+function DiagramSession() {
+	const [draft, setDraft] = useState<Draft>(null);
+	useBlocker({
+		disabled: !draft,
+		enableBeforeUnload: !!draft,
+		shouldBlockFn: () =>
+			!window.confirm("Leave and discard your unsaved diagram changes?"),
+	});
+	return (
+		<SessionGate>
+			<DiagramEditor draft={draft} setDraft={setDraft} />
+		</SessionGate>
+	);
+}
+
+function DiagramEditor({
+	draft,
+	setDraft,
+}: {
+	draft: Draft;
+	setDraft: Dispatch<SetStateAction<Draft>>;
+}) {
 	const { id } = Route.useParams();
 	const diagramId = id as Id<"diagrams">;
 	const { isAuthenticated } = useConvexAuth();
@@ -36,9 +67,8 @@ function DiagramEditor() {
 	);
 	const update = useMutation(api.diagrams.update);
 
-	const [source, setSource] = useState<string | null>(null);
-	const sourceRef = useRef<string | null>(null);
-	const [dirty, setDirty] = useState(false);
+	// After reconnecting, let the user review a surviving draft before saving.
+	const [needsRetry, setNeedsRetry] = useState(!!draft);
 	const [saving, setSaving] = useState(false);
 	const [codeOpen, setCodeOpen] = useState(() =>
 		typeof window === "undefined" ? true : window.innerWidth >= 768,
@@ -47,35 +77,24 @@ function DiagramEditor() {
 	const [shareOpen, setShareOpen] = useState(false);
 	const [aiOpen, setAiOpen] = useState(false);
 
-	// Adopt remote source when there are no unsaved local edits (covers the
-	// initial load, restores, and edits arriving from another tab).
+	const ready = isAuthenticated && !!diagram;
 	useEffect(() => {
-		if (diagram && !dirty) {
-			setSource(diagram.source);
-			sourceRef.current = diagram.source;
-		}
-	}, [diagram, dirty]);
-
-	// Debounced save; only clears the dirty flag if nothing was typed while
-	// the save was in flight.
-	useEffect(() => {
-		if (!dirty || source === null) return;
+		if (!ready || !draft || needsRetry || saving) return;
 		const timer = setTimeout(async () => {
-			const snapshot = source;
 			setSaving(true);
 			try {
-				await update({ diagramId, source: snapshot });
+				await update({ diagramId, source: draft.source });
+				setDraft((current) => (current === draft ? null : current));
+			} catch {
+				setNeedsRetry(true);
 			} finally {
 				setSaving(false);
-				if (sourceRef.current === snapshot) {
-					setDirty(false);
-				}
 			}
 		}, SAVE_DEBOUNCE_MS);
 		return () => clearTimeout(timer);
-	}, [dirty, source, diagramId, update]);
+	}, [draft, diagramId, update, ready, saving, needsRetry, setDraft]);
 
-	if (diagram === undefined || source === null) {
+	if (diagram === undefined) {
 		return (
 			<AppShell>
 				<p className="p-6 text-sm text-neutral-500">Loading…</p>
@@ -83,10 +102,10 @@ function DiagramEditor() {
 		);
 	}
 
+	const source = draft?.source ?? diagram.source;
 	const handleSourceChange = (next: string) => {
-		sourceRef.current = next;
-		setSource(next);
-		setDirty(true);
+		setDraft({ source: next });
+		setNeedsRetry(false);
 	};
 
 	return (
@@ -115,7 +134,7 @@ function DiagramEditor() {
 						{diagram.type}
 					</span>
 					<span className="w-16 text-right text-xs text-neutral-400">
-						{saving ? "Saving…" : dirty ? "Unsaved" : "Saved"}
+						{saving ? "Saving…" : draft ? "Unsaved" : "Saved"}
 					</span>
 					<button
 						type="button"
@@ -153,6 +172,21 @@ function DiagramEditor() {
 					</button>
 				</header>
 
+				{needsRetry && draft ? (
+					<div
+						role="alert"
+						className="mb-3 flex flex-wrap items-center gap-2 text-sm"
+					>
+						Changes haven’t been saved. Review your draft before retrying.
+						<button
+							type="button"
+							className={toolbarBtn}
+							onClick={() => setNeedsRetry(false)}
+						>
+							Retry save
+						</button>
+					</div>
+				) : null}
 				<div className="flex h-[calc(100dvh-180px)] min-h-[320px] flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white md:flex-row">
 					{codeOpen ? (
 						<div className="h-[45%] border-b border-neutral-200 md:h-auto md:w-[38%] md:min-w-[260px] md:border-b-0 md:border-r">

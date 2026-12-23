@@ -18,6 +18,7 @@ import { ItemTable } from "@/components/table/ItemTable";
 import { TimelineView } from "@/components/timeline/TimelineView";
 import { ZoomSwitch } from "@/components/timeline/ZoomSwitch";
 import { VersionManager } from "@/components/versions/VersionManager";
+import { SessionGate } from "@/integrations/clerk/SessionGate";
 import {
 	filterItems,
 	type ItemFilter,
@@ -28,7 +29,14 @@ import type { Zoom } from "@/lib/timeline";
 
 export const Route = createFileRoute("/roadmaps/$id")({
 	ssr: false,
-	component: RoadmapEditor,
+	component: function RoadmapPage() {
+		const { id } = Route.useParams();
+		return (
+			<SessionGate>
+				<RoadmapEditor key={id} />
+			</SessionGate>
+		);
+	},
 });
 
 const toolbarBtn =

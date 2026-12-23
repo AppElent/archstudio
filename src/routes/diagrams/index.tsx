@@ -4,11 +4,16 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Trash2, Workflow } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { CreateDiagramDialog } from "@/components/diagrams/CreateDiagramDialog";
+import { SessionGate } from "@/integrations/clerk/SessionGate";
 import { DIAGRAM_ENGINES } from "@/lib/diagramEngines";
 
 export const Route = createFileRoute("/diagrams/")({
 	ssr: false,
-	component: DiagramsPage,
+	component: () => (
+		<SessionGate>
+			<DiagramsPage />
+		</SessionGate>
+	),
 });
 
 function DiagramsPage() {

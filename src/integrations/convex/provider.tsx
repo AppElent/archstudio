@@ -13,8 +13,11 @@ export default function AppConvexProvider({
 }: {
 	children: React.ReactNode;
 }) {
+	// A direct account switch must wait for a fresh backend handshake.
+	const { userId } = useAuth();
 	return (
 		<ConvexProviderWithClerk
+			key={userId ?? "guest"}
 			client={convexQueryClient.convexClient}
 			useAuth={useAuth}
 		>

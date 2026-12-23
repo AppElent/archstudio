@@ -52,10 +52,10 @@ export function AppearanceSettings() {
 	return (
 		<section className="rm-panel p-4">
 			<p className="rm-label">Appearance</p>
-			<p className="mt-1 text-sm text-neutral-500">
+			<p className="mt-1 text-sm text-[var(--auth-muted)]">
 				Choose how ArchStudio looks. Auto follows your system setting.
 			</p>
-			<div className="mt-3 inline-flex gap-1 rounded-md border border-neutral-200 p-1">
+			<div className="mt-3 inline-flex gap-1 rounded-md border border-[var(--auth-border)] p-1">
 				{OPTIONS.map(({ mode: optionMode, label, icon: Icon }) => (
 					<button
 						key={optionMode}
@@ -65,8 +65,8 @@ export function AppearanceSettings() {
 						className={cn(
 							"flex items-center gap-1.5 rounded px-3 py-1.5 text-sm transition",
 							mode === optionMode
-								? "bg-neutral-900 text-white"
-								: "text-neutral-600 hover:bg-neutral-100",
+								? "bg-[var(--auth-fg)] text-[var(--auth-bg)]"
+								: "text-[var(--auth-fg)] hover:bg-[var(--auth-hover-bg)]",
 						)}
 					>
 						<Icon size={15} /> {label}
