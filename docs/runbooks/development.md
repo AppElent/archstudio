@@ -14,3 +14,5 @@ Use Node 22.15 or newer and the pnpm version pinned in [package.json](../../pack
 4. Run `pnpm verify` for Biome, strict project checks, TypeScript and Vitest, then `pnpm build` for the Worker bundle. Check the installed toolkit with `node scripts/sync-devtools.mjs --check`.
 
 `pnpm build:development` checks that the bundle targets `archstudio-dev` and has no custom routes. It does not publish. If the check fails, inspect the Vite environment and generated Worker name before retrying.
+
+For previews the Convex project needs a preview default for `CLERK_JWT_ISSUER_DOMAIN` matching the preview Clerk instance. Chat requires a server-only `ANTHROPIC_API_KEY`. Never bundle it with Vite or supply it to untrusted previews.

@@ -23,7 +23,7 @@
     "format": "biome format",
     "lint": "biome lint",
     "lint:fix": "biome check --write",
-    "check": "biome check",
+    "check": "biome check && node docs/standards/convex/check-convex-api.mjs",
     "cf-typegen": "wrangler types",
     "seed": "pnpm exec convex run seed:seedDemo",
     "deploy:dev": "pnpm exec convex dev --once && pnpm run build:development && wrangler deploy --env dev --name archstudio-dev",

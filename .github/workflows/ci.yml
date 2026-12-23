@@ -1,26 +1,27 @@
 name: CI
 on:
-  push: { branches: [main] }
   pull_request:
-
+  push:
+    branches: [main]
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
+  # Keep the id `check` and give the job no `name:` or matrix: the main ruleset requires
+  # a status check named `check`, and Software Factory reads it as the typecheck, tests,
+  # and lint gate.
   check:
     runs-on: ubuntu-latest
-    permissions: { contents: read }
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.15.0
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run check
-      - run: pnpm run typecheck
-      - run: pnpm test
-      # Build catches bundling/plugin/SSR-compile breakage that typecheck + tests
-      # miss. preview.yml only builds on pull_request, so without this a build-only
-      # failure could land green on a direct push to main.
+      # Includes the strict project checks and generated API check.
+      - run: pnpm verify
       - run: pnpm build
