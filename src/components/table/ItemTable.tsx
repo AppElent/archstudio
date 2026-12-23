@@ -11,6 +11,29 @@ import {
 import { displayValue, msToDateInput } from "@/lib/fields";
 import type { SortState } from "@/lib/itemQuery";
 
+function Th({
+	label,
+	dir,
+	onSort,
+}: {
+	label: string;
+	dir: SortState["dir"] | null;
+	onSort: () => void;
+}) {
+	return (
+		<th className="border-b border-neutral-200 bg-neutral-50 px-3 py-2 text-left font-mono text-[11px] uppercase tracking-wide text-neutral-500">
+			<button
+				type="button"
+				onClick={onSort}
+				className="inline-flex items-center gap-1"
+			>
+				{label}
+				{dir !== null ? <span>{dir === 1 ? "▲" : "▼"}</span> : null}
+			</button>
+		</th>
+	);
+}
+
 export function ItemTable({
 	items,
 	fields,
@@ -65,19 +88,6 @@ export function ItemTable({
 			else next.add(id);
 			return next;
 		});
-
-	const Th = ({ k, label }: { k: string; label: string }) => (
-		<th className="border-b border-neutral-200 bg-neutral-50 px-3 py-2 text-left font-mono text-[11px] uppercase tracking-wide text-neutral-500">
-			<button
-				type="button"
-				onClick={() => toggleSort(k)}
-				className="inline-flex items-center gap-1"
-			>
-				{label}
-				{sort.key === k ? <span>{sort.dir === 1 ? "▲" : "▼"}</span> : null}
-			</button>
-		</th>
-	);
 
 	const colCount = 1 + columns.length;
 	const labelClass =
@@ -173,7 +183,12 @@ export function ItemTable({
 						<tr>
 							<th className="w-8 border-b border-neutral-200 bg-neutral-50" />
 							{columns.map((col) => (
-								<Th key={col.key} k={col.key} label={col.label} />
+								<Th
+									key={col.key}
+									label={col.label}
+									dir={sort.key === col.key ? sort.dir : null}
+									onSort={() => toggleSort(col.key)}
+								/>
 							))}
 						</tr>
 					</thead>
