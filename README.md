@@ -27,7 +27,7 @@ shareable via read-only links.
 - **Styling:** Tailwind CSS v4 with a CSS-variable design system; light/dark theming.
 - **Tooling:** [Biome](https://biomejs.dev) (lint/format), [Vitest](https://vitest.dev) (tests).
 
-For the architecture, data model, and project conventions, see [`CLAUDE.md`](CLAUDE.md).
+For the architecture, data model, and project conventions, see [architecture](docs/contracts/architecture.md).
 
 ## Quick start
 

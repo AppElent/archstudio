@@ -9,10 +9,14 @@
 		"ignoreUnknown": false,
 		"includes": [
 			"**/src/**/*",
+			"scripts/*.{ts,mjs}",
+			"scripts/lib/*.ts",
+			"!scripts/{agent-settings,baseline*,breaking,check-project,env,run-mobile,store-screenshots,sync-devtools,weakened-checks,workspace}.mjs",
+			"!!docs/standards",
+			"!!docs/records",
 			"**/.vscode/**/*",
 			"**/index.html",
 			"**/vite.config.ts",
-			"!**/design files",
 			"!**/.claude",
 			"!**/src/routeTree.gen.ts",
 			"!**/src/styles.css"
@@ -22,7 +26,13 @@
 		"enabled": true,
 		"indentStyle": "tab"
 	},
-	"assist": { "actions": { "source": { "organizeImports": "on" } } },
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
 	"linter": {
 		"enabled": true,
 		"rules": {
