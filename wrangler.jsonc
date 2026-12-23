@@ -2,9 +2,20 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "archstudio",
   "compatibility_date": "2025-09-02",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   "main": "@tanstack/react-start/server-entry",
   "env": {
-    "dev": { "name": "archstudio-dev", "workers_dev": true, }
+    "dev": {
+      "name": "archstudio-dev",
+      "workers_dev": true,
+      "routes": []
+    },
+    "pr": {
+      "name": "archstudio-pr",
+      "workers_dev": true,
+      "routes": []
+    }
   }
 }
