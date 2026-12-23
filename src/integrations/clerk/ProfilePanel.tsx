@@ -1,5 +1,6 @@
 import { useClerk, useUser } from "@clerk/react";
 import { useEffect, useState } from "react";
+import { ReportProblem } from "@/monitoring/ReportProblem";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { AuthButton } from "./AuthButton";
 import { AuthError } from "./AuthError";
@@ -206,7 +207,8 @@ export function ProfilePanel() {
 
 			<section className="rm-panel p-4">
 				<p className="rm-label">Session</p>
-				<div className="mt-3">
+				<div className="mt-3 flex flex-wrap items-start gap-3">
+					<ReportProblem />
 					<AuthButton type="button" variant="ghost" onClick={() => signOut()}>
 						Sign out
 					</AuthButton>

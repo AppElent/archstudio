@@ -67,3 +67,18 @@ for (const tier of ["local", "dev", "preview", "production"]) {
 			: { kind: "convex", target: tier, deployment: deployments[tier] },
 	);
 }
+
+for (const tier of ["local", "dev", "preview", "production"]) {
+	const rows = manifest
+		.placementsFor(tier, { prNumber: "17" })
+		.filter((row) => row.variable.includes("SENTRY"));
+	if (tier !== "production") {
+		assert.equal(rows.length, 0);
+		continue;
+	}
+	assert.equal(rows.length, 2);
+	for (const row of rows) {
+		assert.deepEqual(row.destination, { kind: "github", scope: "production" });
+		assert.equal(row.entry.secret, row.variable === "SENTRY_AUTH_TOKEN");
+	}
+}

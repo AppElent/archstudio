@@ -1,4 +1,5 @@
 import { ClerkProvider } from "@clerk/react";
+import { ReportingUser } from "@/monitoring/ReportingUser";
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 if (!PUBLISHABLE_KEY) {
@@ -17,6 +18,7 @@ export default function AppClerkProvider({
 			signInUrl="/sign-in"
 			signUpUrl="/sign-up"
 		>
+			<ReportingUser />
 			{children}
 		</ClerkProvider>
 	);

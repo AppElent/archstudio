@@ -17,6 +17,22 @@ const deployed = ["dev", "preview", "production"];
 
 export const ENTRIES = [
 	{
+		key: "sentryDsn",
+		infisicalKey: "sentry-dsn",
+		description: "App-specific public DSN for browser and Worker errors.",
+		optional: true,
+		secret: false,
+		lands: { "vite-build": { name: "VITE_SENTRY_DSN", environments: ["production"] } },
+	},
+	{
+		key: "sentryAuthToken",
+		infisicalKey: "sentry-auth-token",
+		description: "Upload source maps in the production build only.",
+		optional: true,
+		secret: true,
+		lands: { workflow: { name: "SENTRY_AUTH_TOKEN", environments: ["production"] } },
+	},
+	{
 		key: "clerkPublishableKey",
 		infisicalKey: "clerk-publishable-key",
 		description: "AppElent Clerk public key for the matching tier.",
