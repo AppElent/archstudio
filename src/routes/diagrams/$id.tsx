@@ -15,6 +15,7 @@ import { CodeEditorPanel } from "@/components/diagrams/CodeEditorPanel";
 import { DiagramPreview } from "@/components/diagrams/DiagramPreview";
 import { DiagramShareDialog } from "@/components/diagrams/DiagramShareDialog";
 import { DiagramVersionManager } from "@/components/diagrams/DiagramVersionManager";
+import { DraftDialog } from "@/components/diagrams/DraftDialog";
 import { SessionGate } from "@/integrations/clerk/SessionGate";
 
 export const Route = createFileRoute("/diagrams/$id")({
@@ -40,21 +41,46 @@ function DiagramSession() {
 	const [draft, setDraft] = useState<Draft>(null);
 	// A pending request can outlive the editor during a reconnect.
 	const [saving, setSaving] = useState(false);
-	useBlocker({
+	const [discardOpen, setDiscardOpen] = useState(false);
+	const navigation = useBlocker({
 		disabled: !draft,
 		enableBeforeUnload: !!draft,
-		shouldBlockFn: () =>
-			!window.confirm("Leave and discard your unsaved diagram changes?"),
+		withResolver: true,
+		shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
 	});
+	const leaving = navigation.status === "blocked";
+	// Resolve after a save or explicit discard clears the draft. Otherwise
+	// a slow destination can let autosave restart before the editor unmounts.
+	useEffect(() => {
+		if (!draft && navigation.status === "blocked") navigation.proceed();
+	}, [draft, navigation]);
 	return (
-		<SessionGate>
-			<DiagramEditor
-				draft={draft}
-				setDraft={setDraft}
-				saving={saving}
-				setSaving={setSaving}
-			/>
-		</SessionGate>
+		<>
+			<SessionGate>
+				<DiagramEditor
+					draft={draft}
+					setDraft={setDraft}
+					saving={saving}
+					setSaving={setSaving}
+					leaving={leaving}
+					onDiscard={() => setDiscardOpen(true)}
+				/>
+			</SessionGate>
+			{draft && (leaving || discardOpen) ? (
+				<DraftDialog
+					action={leaving ? "leave" : "discard"}
+					saving={saving}
+					onCancel={() => {
+						setDiscardOpen(false);
+						navigation.reset?.();
+					}}
+					onConfirm={() => {
+						setDiscardOpen(false);
+						setDraft(null);
+					}}
+				/>
+			) : null}
+		</>
 	);
 }
 
@@ -63,11 +89,15 @@ function DiagramEditor({
 	setDraft,
 	saving,
 	setSaving,
+	leaving,
+	onDiscard,
 }: {
 	saving: boolean;
 	setSaving: Dispatch<SetStateAction<boolean>>;
 	draft: Draft;
 	setDraft: Dispatch<SetStateAction<Draft>>;
+	leaving: boolean;
+	onDiscard: () => void;
 }) {
 	const { id } = Route.useParams();
 	const diagramId = id as Id<"diagrams">;
@@ -93,7 +123,7 @@ function DiagramEditor({
 
 	const ready = isAuthenticated && !!diagram;
 	useEffect(() => {
-		if (!ready || !draft || needsRetry || saving) return;
+		if (!ready || !draft || needsRetry || saving || leaving) return;
 		const timer = setTimeout(async () => {
 			setSaving(true);
 			try {
@@ -119,6 +149,7 @@ function DiagramEditor({
 		diagramId,
 		update,
 		ready,
+		leaving,
 		saving,
 		needsRetry,
 		setDraft,
@@ -154,6 +185,7 @@ function DiagramEditor({
 					</Link>
 					<input
 						key={diagram.title}
+						id="diagram-title"
 						aria-label="Diagram title"
 						defaultValue={diagram.title}
 						onBlur={(e) => {
@@ -236,23 +268,12 @@ function DiagramEditor({
 								? "Replace saved diagram"
 								: "Retry save"}
 						</button>
-						<button
-							type="button"
-							className={toolbarBtn}
-							onClick={() => {
-								if (
-									window.confirm(
-										"Discard your unsaved changes and use the saved diagram?",
-									)
-								)
-									setDraft(null);
-							}}
-						>
+						<button type="button" className={toolbarBtn} onClick={onDiscard}>
 							Discard draft
 						</button>
 					</div>
 				) : null}
-				<div className="flex h-[calc(100dvh-180px)] min-h-[320px] flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white md:flex-row">
+				<div className="flex h-[calc(100dvh-180px)] min-h-[320px] flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white text-neutral-900 md:flex-row">
 					{codeOpen ? (
 						<div className="h-[45%] border-b border-neutral-200 md:h-auto md:w-[38%] md:min-w-[260px] md:border-b-0 md:border-r">
 							<CodeEditorPanel
