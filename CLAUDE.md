@@ -15,9 +15,9 @@ pnpm run dev:watch          # Both of the above concurrently (uses `concurrently
 pnpm test             # Vitest (all). Single file: pnpm exec vitest run src/lib/__tests__/timeline.test.ts
 pnpm run check        # Biome lint + format check — MUST pass before committing. Autofix: pnpm exec biome check --write src/
 pnpm exec tsc --noEmit # Full type check (Biome does NOT type-check)
+pnpm run build:development  # Build and verify the archstudio-dev Worker without deploying
 pnpm build            # Production/SSR build (also the best smoke test that the app compiles)
 pnpm run seed         # Seed demo data (pnpm exec convex run seed:seedDemo)
-pnpm run deploy       # Build + wrangler deploy to Cloudflare
 ```
 
 Package manager is **pnpm** (always — never npm/yarn; see `pnpm-workspace.yaml` for supply-chain hardening settings). `dev:all` pushes Convex functions **once** then starts Vite; use `dev:watch` when actively editing `convex/` so backend changes re-sync.

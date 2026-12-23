@@ -16,7 +16,7 @@
     "dev:watch": "concurrently -n convex,vite -c blue,green \"pnpm exec convex dev\" \"pnpm dev\"",
     "generate-routes": "tsr generate",
     "build": "vite build && node scripts/generate-sw.mjs",
-    "build:development": "vite build --mode development && node scripts/generate-sw.mjs",
+    "build:development": "node scripts/build-dev-worker.mjs && node scripts/generate-sw.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -25,10 +25,8 @@
     "lint:fix": "biome check --write",
     "check": "biome check",
     "cf-typegen": "wrangler types",
-    "deploy": "pnpm run deploy:prod",
     "seed": "pnpm exec convex run seed:seedDemo",
-    "deploy:dev": "pnpm exec convex dev --once && pnpm run build:development && wrangler deploy --env dev",
-    "deploy:prod": "pnpm exec convex deploy && pnpm run build && wrangler deploy"
+    "deploy:dev": "pnpm exec convex dev --once && pnpm run build:development && wrangler deploy --env dev --name archstudio-dev"
   },
   "dependencies": {
     "@clerk/react": "^6.20.1",

@@ -81,8 +81,7 @@ npm run test       # Run all tests with Vitest
 npm run lint       # Biome linter
 npm run format     # Biome formatter
 npm run check      # Biome lint + format check combined
-npm run deploy           # Production build + deploy to Cloudflare (prod)
-npm run deploy:dev       # Dev build + deploy to Cloudflare (dev env)
+pnpm run deploy:dev       # Dev build + deploy to Cloudflare (dev env)
 npm run cf-typegen       # Generate Cloudflare Workers TypeScript types
 ```
 
