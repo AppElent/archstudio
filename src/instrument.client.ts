@@ -8,7 +8,10 @@ if (
 ) {
 	Sentry.init({
 		...options("web"),
-		integrations: [
+		integrations: (defaults) => [
+			...defaults.filter(
+				(integration) => integration.name !== "BrowserSession",
+			),
 			Sentry.feedbackIntegration({
 				autoInject: false,
 				showName: false,

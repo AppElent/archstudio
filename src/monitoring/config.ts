@@ -23,6 +23,17 @@ function cleanText(text: string) {
 		.replace(/[\w.+/-]{28,}/g, "[filtered]");
 }
 
+// Inline frames may name the page, including its private share or invite
+// path. Keep only built chunks and entry files, even for JS-looking tokens.
+function scriptPath(value: string) {
+	const file = value.split(/[?#]/)[0];
+	return /^(?:https:\/\/[a-z\d.-]+\/assets\/|\/?assets\/|\.?\/?)[\w.-]+\.[cm]?js$/i.test(
+		file,
+	)
+		? file
+		: "[page]";
+}
+
 // Keep source locations and debug IDs for symbolication, never arbitrary
 // exception messages (which can include document text) or request contents.
 export function sanitize<T extends Event>(event: T): T {
@@ -62,15 +73,17 @@ export function sanitize<T extends Event>(event: T): T {
 			delete frame.context_line;
 			delete frame.pre_context;
 			delete frame.post_context;
-			if (frame.filename) frame.filename = frame.filename.split(/[?#]/)[0];
-			if (frame.abs_path) frame.abs_path = frame.abs_path.split(/[?#]/)[0];
+			if (frame.filename) frame.filename = scriptPath(frame.filename);
+			if (frame.abs_path) frame.abs_path = scriptPath(frame.abs_path);
 		}
 	}
 	return event;
 }
 
 export function sanitizeFeedback<T extends Event>(event: T): T {
-	return event.type === "feedback" ? sanitize(event) : event;
+	return event.type === "feedback"
+		? sanitize({ ...event, tags: { app: `${app}-web` } })
+		: event;
 }
 
 export function options(surface: "web" | "web-server") {

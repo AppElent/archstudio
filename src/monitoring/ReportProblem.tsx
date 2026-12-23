@@ -1,10 +1,20 @@
 import { getFeedback } from "@sentry/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthButton } from "@/integrations/clerk/AuthButton";
 
 export function ReportProblem() {
 	const [unavailable, setUnavailable] = useState(false);
 	const [busy, setBusy] = useState(false);
+	const dialog = useRef<{ removeFromDom: () => void } | null>(null);
+	const mounted = useRef(false);
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+			dialog.current?.removeFromDom();
+			dialog.current = null;
+		};
+	}, []);
 	async function open() {
 		setUnavailable(false);
 		setBusy(true);
@@ -14,7 +24,17 @@ export function ReportProblem() {
 				setUnavailable(true);
 				return;
 			}
-			const form = await feedback.createForm();
+			const form = await feedback.createForm({
+				onFormClose: () => {
+					if (dialog.current === form) {
+						form.removeFromDom();
+						dialog.current = null;
+					}
+				},
+			});
+			if (!mounted.current) return;
+			dialog.current?.removeFromDom();
+			dialog.current = form;
 			form.appendToDom();
 			form.open();
 		} catch {

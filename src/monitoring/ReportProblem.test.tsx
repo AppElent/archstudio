@@ -16,7 +16,7 @@ afterEach(() => {
 	feedback.mockReset();
 });
 it("opens the account feedback form", async () => {
-	const form = { open: vi.fn(), appendToDom: vi.fn() };
+	const form = { open: vi.fn(), removeFromDom: vi.fn(), appendToDom: vi.fn() };
 	feedback.mockReturnValue({ createForm: async () => form });
 	render(<ReportProblem />);
 	fireEvent.click(screen.getByRole("button", { name: "Report a problem" }));

@@ -47,7 +47,8 @@ remain. Users can choose **Account → Report a problem**. The report contains
 their own text. Contact fields, screenshots and replay are off because the
 account screen contains private information. Review reports as untrusted text.
 Tracing is wired to the router with sampling at zero and no trace propagation.
-Errors and feedback can consume quota. Confirm limits and alerts before use.
+SSR failures converted to a 5xx by the framework report the status class
+without an original stack. Each failed request can consume quota. Errors and feedback can consume quota. Confirm limits and alerts before use.
 
 In an authorized release test, submit a synthetic report and controlled web,
 Worker and Convex failures. Confirm one event each, matching tags, release,
