@@ -9,18 +9,24 @@ import { useMemo, useRef, useState } from "react";
 import type { DocRef } from "@/lib/ai/tools";
 import { cn } from "@/lib/utils";
 
-/**
- * Tool-call lifecycle states as streamed by @tanstack/ai-client. "complete"
- * (output available) is the terminal "done" state — NOT "input-complete",
- * which only means the tool's arguments finished streaming, before the
- * server actually executes it. Confirmed against
- * node_modules/@tanstack/ai/dist/esm/activities/chat/stream/message-updaters.js
- * (updateToolCallWithOutput sets state: "complete" once output arrives).
- */
-function ToolChip({ name, state }: { name: string; state: string }) {
+function ToolChip({
+	name,
+	state,
+	output,
+}: {
+	name: string;
+	state: string;
+	output: unknown;
+}) {
+	// "complete" means the tool returned. A rejected edit also returns normally.
 	const done = state === "complete";
-	const failed = state === "error";
 	const isWrite = name === "write_document";
+	const saved =
+		typeof output === "object" &&
+		output !== null &&
+		"ok" in output &&
+		output.ok === true;
+	const failed = state === "error" || (done && isWrite && !saved);
 	const label = isWrite
 		? failed
 			? "Failed to update document"
@@ -147,7 +153,11 @@ export function ChatPanel({
 							if (part.type === "tool-call") {
 								return (
 									<div key={part.id}>
-										<ToolChip name={part.name} state={part.state} />
+										<ToolChip
+											name={part.name}
+											state={part.state}
+											output={part.output}
+										/>
 									</div>
 								);
 							}
