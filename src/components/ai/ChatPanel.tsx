@@ -44,7 +44,7 @@ function chatError(error: Error) {
 	if (!(error instanceof StreamHttpError)) return error.message;
 	switch (error.status) {
 		case 413:
-			return "This conversation is too long. Start a new chat or shorten your message.";
+			return "This conversation is too long. Start a new chat.";
 		case 422:
 			return "This document is too large for AI editing.";
 		case 429:
