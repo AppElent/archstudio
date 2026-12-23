@@ -49,7 +49,8 @@ function DiagramSession() {
 		shouldBlockFn: ({ current, next }) => current.pathname !== next.pathname,
 	});
 	const leaving = navigation.status === "blocked";
-	// A save already in flight can finish while the dialog is open.
+	// Resolve after a save or explicit discard clears the draft. Otherwise
+	// a slow destination can let autosave restart before the editor unmounts.
 	useEffect(() => {
 		if (!draft && navigation.status === "blocked") navigation.proceed();
 	}, [draft, navigation]);
@@ -75,8 +76,7 @@ function DiagramSession() {
 					}}
 					onConfirm={() => {
 						setDiscardOpen(false);
-						if (navigation.status === "blocked") navigation.proceed();
-						else setDraft(null);
+						setDraft(null);
 					}}
 				/>
 			) : null}

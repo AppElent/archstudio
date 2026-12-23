@@ -252,7 +252,14 @@ it("pauses autosave until navigation is explicitly cancelled or confirmed", asyn
 	fireEvent.click(screen.getByRole("button", { name: "Leave diagram" }));
 	expect(proceed).toHaveBeenCalledOnce();
 	expect(reset).toHaveBeenCalledOnce();
+	// The blocker resolves before a slow destination unmounts the editor.
+	block.mockReturnValue({ status: "idle" });
+	rerender(<Page />);
+	await debounce();
 	expect(update).not.toHaveBeenCalled();
+	expect(block).toHaveBeenLastCalledWith(
+		expect.objectContaining({ disabled: true, enableBeforeUnload: false }),
+	);
 });
 
 it("continues a blocked navigation when the last pending draft is saved", async () => {
