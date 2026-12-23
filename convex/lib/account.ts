@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values";
 import type { Doc, TableNames } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
@@ -56,7 +57,12 @@ export async function blocker(ctx: QueryCtx, userId: string) {
 
 function readStep(cursor: string | null) {
 	if (cursor === null) return { index: 0, after: null };
-	const parsed: unknown = JSON.parse(cursor);
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(cursor);
+	} catch {
+		throw new ConvexError({ code: "invalidCursor" });
+	}
 	if (
 		!Array.isArray(parsed) ||
 		parsed.length !== 2 ||
@@ -65,18 +71,35 @@ function readStep(cursor: string | null) {
 		parsed[0] >= tables.length ||
 		(parsed[1] !== null && typeof parsed[1] !== "string")
 	) {
-		throw new Error("Invalid export cursor");
+		throw new ConvexError({ code: "invalidCursor" });
 	}
 	return { index: Number(parsed[0]), after: parsed[1] as string | null };
 }
 
-function portable(doc: Doc<TableNames>) {
-	return Object.fromEntries(
-		Object.entries(doc).filter(
-			([key]) =>
-				!key.startsWith("_") && !key.endsWith("Id") && key !== "shareToken",
-		),
+// These export-only references join related rows across pages without exposing
+// database IDs, login subjects, share tokens or invite credentials.
+async function reference(id: string) {
+	const digest = await crypto.subtle.digest(
+		"SHA-256",
+		new TextEncoder().encode(id),
 	);
+	return Array.from(new Uint8Array(digest), (byte) =>
+		byte.toString(16).padStart(2, "0"),
+	).join("");
+}
+async function portable(doc: Doc<TableNames>) {
+	const result: Record<string, unknown> = { ref: await reference(doc._id) };
+	for (const [key, value] of Object.entries(doc)) {
+		if (
+			key.startsWith("_") ||
+			["userId", "ownerId", "createdBy", "token", "shareToken"].includes(key)
+		)
+			continue;
+		if (key.endsWith("Id") && typeof value === "string")
+			result[`${key.slice(0, -2)}Ref`] = await reference(value);
+		else result[key] = value;
+	}
+	return result;
 }
 
 export async function exportData(
@@ -98,7 +121,11 @@ export async function exportData(
 			? JSON.stringify([index + 1, null])
 			: null
 		: JSON.stringify([index, page.continueCursor]);
-	return { ...result, tables: { [table]: page.page.map(portable) }, next };
+	return {
+		...result,
+		tables: { [table]: await Promise.all(page.page.map(portable)) },
+		next,
+	};
 }
 
 export async function purge(ctx: MutationCtx, userId: string) {

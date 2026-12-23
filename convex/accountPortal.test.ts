@@ -11,9 +11,7 @@ const expectedSubject = subject;
 test("no account is created by a portal visit and anonymous calls fail", async () => {
 	const t = convexTest(schema, modules);
 	const user = t.withIdentity({ subject });
-	await expect(t.query(portal.summary, {})).rejects.toThrow(
-		"Not authenticated",
-	);
+	await expect(t.query(portal.summary, {})).rejects.toThrow("signInRequired");
 	expect(await user.query(portal.summary, {})).toBeNull();
 	expect(await user.query(portal.exportPage, { cursor: null })).toEqual({
 		contract: 1,
@@ -28,7 +26,7 @@ test("no account is created by a portal visit and anonymous calls fail", async (
 	expect(await user.query(portal.summary, {})).toBeNull();
 	await expect(
 		user.query(portal.exportPage, { cursor: "[-1,null]" }),
-	).rejects.toThrow("Invalid export cursor");
+	).rejects.toThrow("invalidCursor");
 });
 
 test("export and bounded deletion stay with the caller across pages, children and versions", async () => {
@@ -87,7 +85,7 @@ test("export and bounded deletion stay with the caller across pages, children an
 	expect(rows.fields.length).toBeGreaterThan(0);
 	await expect(
 		other.mutation(portal.deleteAppData, { expectedSubject }),
-	).rejects.toThrow("Account changed");
+	).rejects.toThrow("accountChanged");
 	expect(
 		await user.mutation(portal.deleteAppData, { expectedSubject }),
 	).toEqual({ done: false });
@@ -123,4 +121,54 @@ test("the current daily chat limit cannot be reset via deletion", async () => {
 		if (row) await ctx.db.patch(row._id, { day: row.day - 1 });
 	});
 	expect(await user.query(portal.deletionBlocker, {})).toBeNull();
+});
+
+test("export keeps roadmap, lane and dependency links across pages", async () => {
+	const t = convexTest(schema, modules);
+	const user = t.withIdentity({ subject });
+	const roadmapId = await user.mutation(api.roadmaps.create, {
+		name: "Plan",
+		startDate: 1,
+		endDate: 2,
+	});
+	const lane = await t.run((ctx) => ctx.db.query("lanes").first());
+	if (!lane) throw new Error("Missing lane");
+	const create = (title: string) =>
+		user.mutation(api.items.create, {
+			roadmapId,
+			laneId: lane._id,
+			title,
+			startDate: 1,
+			endDate: 2,
+			values: {},
+		});
+	const predecessorId = await create("First");
+	const successorId = await create("Last");
+	await user.mutation(api.dependencies.create, {
+		roadmapId,
+		predecessorId,
+		successorId,
+	});
+	const rows: Record<string, Record<string, unknown>[]> = {};
+	let cursor: string | null = null;
+	for (let i = 0; i < 20; i++) {
+		const page: { tables: typeof rows; next: string | null } = await user.query(
+			portal.exportPage,
+			{ cursor },
+		);
+		for (const [key, docs] of Object.entries(page.tables)) {
+			rows[key] ??= [];
+			rows[key].push(...docs);
+		}
+		cursor = page.next;
+		if (!cursor) break;
+	}
+	expect(rows.dependencies[0]).toMatchObject({
+		roadmapRef: rows.roadmaps[0].ref,
+		predecessorRef: rows.items[0].ref,
+		successorRef: rows.items[1].ref,
+	});
+	expect(rows.items[0].laneRef).toBe(rows.lanes[0].ref);
+	expect(rows.items[0].ref).toMatch(/^[a-f0-9]{64}$/);
+	expect(JSON.stringify(rows)).not.toContain(predecessorId);
 });
