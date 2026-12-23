@@ -15,7 +15,6 @@ jobs:
     permissions:
       pull-requests: write
       contents: read
-      packages: read
     env:
       WORKER_NAME: archstudio-pr-${{ github.event.pull_request.number }}
       CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
@@ -27,14 +26,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-
-      # @appelent/* is a private GitHub Packages scope — pnpm won't expand env
-      # vars from the committed .npmrc, so write the token to the runner's
-      # user-level ~/.npmrc instead.
-      - name: Configure GitHub Packages auth
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN || secrets.GITHUB_TOKEN }}
-        run: echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
 
       - run: pnpm install --frozen-lockfile
 
@@ -105,7 +96,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -113,11 +103,6 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-
-      - name: Configure GitHub Packages auth
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN || secrets.GITHUB_TOKEN }}
-        run: echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
 
       - run: pnpm install --frozen-lockfile
 

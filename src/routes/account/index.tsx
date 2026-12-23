@@ -1,6 +1,6 @@
-import { ProfilePanel } from "@appelent/auth";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
+import { ProfilePanel } from "@/integrations/clerk/ProfilePanel";
 
 export const Route = createFileRoute("/account/")({
 	ssr: false,
