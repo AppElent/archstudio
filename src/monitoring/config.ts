@@ -27,7 +27,7 @@ function cleanText(text: string) {
 // path. Keep only built chunks and entry files, even for JS-looking tokens.
 function scriptPath(value: string) {
 	const file = value.split(/[?#]/)[0];
-	return /^(?:https:\/\/[a-z\d.-]+\/assets\/|\/?assets\/|\.?\/?)[\w.-]+\.[cm]?js$/i.test(
+	return /^(?:https:\/\/[a-z\d.-]+\/assets\/|\/?(?:bundle\/)?(?:assets\/)?|\.\/)[\w.-]+\.[cm]?js$/i.test(
 		file,
 	)
 		? file

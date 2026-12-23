@@ -130,6 +130,35 @@ describe("production reporting", () => {
 			"https://archstudio.appelent.nl/assets/chunk-A.js",
 		);
 	});
+	it("retains workerd bundle paths for source maps without retaining page URLs", () => {
+		const paths = [
+			"/bundle/index.js",
+			"/bundle/assets/x.js",
+			"/share/x.js",
+			"/invite/x.js",
+		];
+		const event: Event = {
+			exception: {
+				values: [
+					{
+						stacktrace: {
+							frames: paths.map((path) => ({ filename: path, abs_path: path })),
+						},
+					},
+				],
+			},
+		};
+		const clean = options("web-server").beforeSend(event);
+		const frames = clean.exception?.values?.[0].stacktrace?.frames;
+		const expected = [
+			"/bundle/index.js",
+			"/bundle/assets/x.js",
+			"[page]",
+			"[page]",
+		];
+		expect(frames?.map((frame) => frame.filename)).toEqual(expected);
+		expect(frames?.map((frame) => frame.abs_path)).toEqual(expected);
+	});
 	it("redacts feedback before delivery without processing other events twice", () => {
 		const event: Event = {
 			type: "feedback",
