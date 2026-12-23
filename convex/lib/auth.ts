@@ -1,8 +1,11 @@
+import { ConvexError } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 /** Returns the authenticated user's id (Clerk subject), or throws. */
-export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<string> {
+export async function requireUser(
+	ctx: QueryCtx | MutationCtx,
+): Promise<string> {
 	const identity = await ctx.auth.getUserIdentity();
 	if (!identity) {
 		throw new Error("Not authenticated");
@@ -34,4 +37,10 @@ export async function requireDiagramOwner(
 		throw new Error("Diagram not found or access denied");
 	}
 	return { userId, diagram };
+}
+
+export async function requirePortalUser(ctx: QueryCtx): Promise<string> {
+	const identity = await ctx.auth.getUserIdentity();
+	if (!identity) throw new ConvexError({ code: "signInRequired" });
+	return identity.subject;
 }

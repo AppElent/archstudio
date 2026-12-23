@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as accountPortal from "../accountPortal.js";
 import type * as dependencies from "../dependencies.js";
 import type * as diagramVersions from "../diagramVersions.js";
 import type * as diagrams from "../diagrams.js";
@@ -15,6 +16,7 @@ import type * as fields from "../fields.js";
 import type * as io from "../io.js";
 import type * as items from "../items.js";
 import type * as lanes from "../lanes.js";
+import type * as lib_account from "../lib/account.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_bundle from "../lib/bundle.js";
 import type * as lib_defaults from "../lib/defaults.js";
@@ -37,6 +39,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accountPortal: typeof accountPortal;
   dependencies: typeof dependencies;
   diagramVersions: typeof diagramVersions;
   diagrams: typeof diagrams;
@@ -44,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   io: typeof io;
   items: typeof items;
   lanes: typeof lanes;
+  "lib/account": typeof lib_account;
   "lib/auth": typeof lib_auth;
   "lib/bundle": typeof lib_bundle;
   "lib/defaults": typeof lib_defaults;
