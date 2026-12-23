@@ -22,6 +22,9 @@ updates:
       convex:
         patterns: ["convex", "convex-test", "convex-helpers"]
         update-types: [minor, patch]
+      sentry:
+        patterns: ["@sentry/cloudflare", "@sentry/react", "@sentry/vite-plugin"]
+        update-types: [minor, patch]
       tanstack-start:
         patterns:
           - "@tanstack/react-router"
