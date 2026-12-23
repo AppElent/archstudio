@@ -12,7 +12,17 @@ const samples = [
 ];
 
 it.each(samples)("renders $title as SVG", async ({ source }) => {
-	const svg = await renderMermaid("test", source);
+	const { svg, warning } = await renderMermaid("test", source);
+	expect(warning).toBeNull();
+	const labels = new Map([
+		["flowchart", "Database"],
+		["sequenceDiagram", "Onboarding"],
+		["erDiagram", "MILESTONES"],
+		["gantt", "Release Timeline"],
+		["classDiagram", "Roadmap"],
+		["stateDiagram-v2", "Published"],
+	]);
+	expect(svg).toContain(labels.get(source.split(/\s/)[0]));
 	expect(svg).toContain("<svg");
 	expect(svg).toContain("viewBox=");
 	expect(svg).toContain("<text");
@@ -25,4 +35,26 @@ it("reports the original line and column without returning an error image", asyn
 	await expect(renderMermaid("test", "notADiagram\nA-->B")).rejects.toThrow(
 		/Unsupported diagram type/,
 	);
+});
+
+it("warns about features omitted by the base renderer", async () => {
+	const { warning } = await renderMermaid(
+		"test",
+		"flowchart TD\nA[fa:fa-user] --> B",
+	);
+	expect(warning).toContain("icons");
+});
+
+it("keeps the renderer strict even with user-supplied settings", async () => {
+	const { svg } = await renderMermaid(
+		"test",
+		`---
+config:
+  securityLevel: loose
+---
+flowchart TD
+A["<img src='image.png'>"] --> B`,
+	);
+	expect(svg).not.toContain("<img");
+	expect(svg).not.toContain("<foreignObject");
 });

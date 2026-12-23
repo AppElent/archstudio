@@ -7,10 +7,26 @@ mermaid.initialize({
 	theme: "neutral",
 });
 
+const features = new Map([
+	["MATH_NOT_RENDERED", "math"],
+	["ICON_NOT_RENDERED", "icons"],
+	["HTML_NOT_RENDERED", "HTML"],
+	["LOOK_REMOVED", "hand-drawn styling"],
+	["ELK_NOT_INSTALLED", "ELK layout"],
+]);
+
 export async function renderMermaid(id: string, source: string) {
 	try {
-		const { svg } = await mermaid.render(id, source);
-		return svg;
+		const { svg, warnings } = await mermaid.render(id, source);
+		const unavailable = new Set(
+			warnings.flatMap(({ code }) => features.get(code) ?? []),
+		);
+		return {
+			svg,
+			warning: unavailable.size
+				? `Preview omits ${[...unavailable].join(", ")}. The diagram source is unchanged.`
+				: null,
+		};
 	} catch (error) {
 		if (!(error instanceof MermaidError)) throw error;
 		const detail =

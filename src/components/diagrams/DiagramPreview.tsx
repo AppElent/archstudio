@@ -15,7 +15,10 @@ export function DiagramPreview({
 	type: DiagramType;
 	source: string;
 }) {
-	const { svg, imgUrl, error, rendering } = useDiagramRender(type, source);
+	const { svg, imgUrl, error, warning, rendering } = useDiagramRender(
+		type,
+		source,
+	);
 	const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
 	const contentRef = useRef<HTMLDivElement | null>(null);
 	const fittedRef = useRef(false);
@@ -44,6 +47,14 @@ export function DiagramPreview({
 				<div className="absolute inset-x-2 top-2 z-20 whitespace-pre-wrap rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
 					{error}
 				</div>
+			) : null}
+			{warning && !error ? (
+				<p
+					role="status"
+					className="rm-panel absolute inset-x-2 top-2 z-20 px-3 py-2 text-xs"
+				>
+					{warning}
+				</p>
 			) : null}
 			{rendering ? (
 				<span className="absolute bottom-2 left-2 z-20 text-[11px] text-neutral-400">

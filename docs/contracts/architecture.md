@@ -59,3 +59,8 @@ The CodeMirror grammar highlights a subset of Mermaid. Flowcharts, sequence
 diagrams and Gantt have dedicated parsers. Class, state and ER source remains
 editable even where the highlighter lacks grammar support. Only the renderer
 decides whether a diagram is valid.
+
+The base renderer can display math, icon or HTML markup as literal text and
+substitute its own layout for ELK or hand-drawn styling. The editor and shared
+view flag those omissions when Mermaid reports them. This choice is based on
+the sample catalog. No private production documents were inspected.

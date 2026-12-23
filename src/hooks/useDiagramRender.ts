@@ -13,12 +13,14 @@ export function useDiagramRender(type: DiagramType, source: string) {
 	const [svg, setSvg] = useState<string | null>(null);
 	const [imgUrl, setImgUrl] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [warning, setWarning] = useState<string | null>(null);
 	const [rendering, setRendering] = useState(false);
 	const abortRef = useRef<AbortController | null>(null);
 	const seqRef = useRef(0);
 
 	useEffect(() => {
 		const seq = ++seqRef.current;
+		setWarning(null);
 		const replaceImgUrl = (next: string | null) => {
 			setImgUrl((prev) => {
 				if (prev) URL.revokeObjectURL(prev);
@@ -40,7 +42,8 @@ export function useDiagramRender(type: DiagramType, source: string) {
 					if (seq !== seqRef.current) return;
 					const out = await renderMermaid(`diagram-${seq}`, source);
 					if (seq !== seqRef.current) return;
-					setSvg(out);
+					setSvg(out.svg);
+					setWarning(out.warning);
 					replaceImgUrl(null);
 					setError(null);
 				} else {
@@ -75,5 +78,5 @@ export function useDiagramRender(type: DiagramType, source: string) {
 		};
 	}, [engine, type, source]);
 
-	return { svg, imgUrl, error, rendering };
+	return { svg, imgUrl, error, warning, rendering };
 }
