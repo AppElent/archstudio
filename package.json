@@ -16,7 +16,7 @@
     "dev:watch": "concurrently -n convex,vite -c blue,green \"pnpm exec convex dev\" \"pnpm dev\"",
     "generate-routes": "tsr generate",
     "build": "vite build && node scripts/generate-sw.mjs",
-    "build:development": "CLOUDFLARE_ENV=dev vite build --mode development && node scripts/check-dev-worker.mjs && node scripts/generate-sw.mjs",
+    "build:development": "node scripts/build-dev-worker.mjs && node scripts/generate-sw.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
