@@ -55,7 +55,7 @@
     "convex": "^1.52.0",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.94.0",
-    "mermaid": "^11.17.2",
+    "mermaid": "^13.0.0",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
