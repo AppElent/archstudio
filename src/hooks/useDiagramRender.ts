@@ -2,22 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { DIAGRAM_ENGINES, type DiagramType } from "@/lib/diagramEngines";
 import { renderKroki } from "@/lib/kroki";
 
-let mermaidLoader: Promise<typeof import("mermaid").default> | null = null;
-
-function loadMermaid() {
-	if (!mermaidLoader) {
-		mermaidLoader = import("mermaid").then((mod) => {
-			mod.default.initialize({
-				startOnLoad: false,
-				securityLevel: "strict",
-				theme: "neutral",
-			});
-			return mod.default;
-		});
-	}
-	return mermaidLoader;
-}
-
 /**
  * Debounced diagram rendering with last-good-render retention: on a
  * parse/render error the previous svg/imgUrl is kept and `error` is set.
@@ -29,12 +13,14 @@ export function useDiagramRender(type: DiagramType, source: string) {
 	const [svg, setSvg] = useState<string | null>(null);
 	const [imgUrl, setImgUrl] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [warning, setWarning] = useState<string | null>(null);
 	const [rendering, setRendering] = useState(false);
 	const abortRef = useRef<AbortController | null>(null);
 	const seqRef = useRef(0);
 
 	useEffect(() => {
 		const seq = ++seqRef.current;
+		setWarning(null);
 		const replaceImgUrl = (next: string | null) => {
 			setImgUrl((prev) => {
 				if (prev) URL.revokeObjectURL(prev);
@@ -42,6 +28,7 @@ export function useDiagramRender(type: DiagramType, source: string) {
 			});
 		};
 		if (!source.trim()) {
+			setRendering(false);
 			setSvg(null);
 			replaceImgUrl(null);
 			setError(null);
@@ -51,11 +38,12 @@ export function useDiagramRender(type: DiagramType, source: string) {
 			setRendering(true);
 			try {
 				if (engine.strategy === "client-mermaid") {
-					const mermaid = await loadMermaid();
-					await mermaid.parse(source);
-					const { svg: out } = await mermaid.render(`diagram-${seq}`, source);
+					const { renderMermaid } = await import("@/lib/renderMermaid");
 					if (seq !== seqRef.current) return;
-					setSvg(out);
+					const out = await renderMermaid(`diagram-${seq}`, source);
+					if (seq !== seqRef.current) return;
+					setSvg(out.svg);
+					setWarning(out.warning);
 					replaceImgUrl(null);
 					setError(null);
 				} else {
@@ -83,8 +71,12 @@ export function useDiagramRender(type: DiagramType, source: string) {
 				if (seq === seqRef.current) setRendering(false);
 			}
 		}, engine.debounceMs);
-		return () => clearTimeout(timer);
+		return () => {
+			clearTimeout(timer);
+			seqRef.current++;
+			abortRef.current?.abort();
+		};
 	}, [engine, type, source]);
 
-	return { svg, imgUrl, error, rendering };
+	return { svg, imgUrl, error, warning, rendering };
 }

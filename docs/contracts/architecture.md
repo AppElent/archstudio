@@ -29,7 +29,7 @@ Two layers in one repo:
 
 **Timeline rendering.** `TimelineView` is the orchestrator: it computes `axisWidth = periods.length × columnWidth(zoom)` (per-zoom column width from `timeline.ts`), maps the window onto it, packs lanes, and renders. Item dates are day-precision; the zoom level only changes gridlines/labels, not stored data. Drag/resize is optimistic-local during the gesture and snaps to an adaptive grid (`snapGranularity(zoom)`: one tier finer than the visible columns) with a live snapped preview + guide line, committed once on pointer-up via `items.update`; `TimelineView` stays read-only when no `onItemDatesChange` is passed (that's how the share view reuses it). Bars render as a colored left line by default, or a solid fill when `roadmap.barColorMode === "fill"`.
 
-**The Diagrams tool (mirrors Roadmaps' shape).** `diagrams` + `diagramVersions` Convex tables mirror `roadmaps`/`roadmapVersions`. Mermaid renders **client-side** (dynamic `import("mermaid")`, `securityLevel: "strict"`); PlantUML and future engines render via **kroki.io** — `src/lib/kroki.ts` does deflate + base64url with the browser-native `CompressionStream` (no pako), and the SVG is shown as an `<img>` object URL, never inlined. The engine registry `src/lib/diagramEngines.ts` keys off `DiagramType = Doc<"diagrams">["type"]`, so adding a schema literal forces a matching registry entry. The split-view editor `/diagrams/$id` is CodeMirror 6 on the left and a debounced preview on the right (`useDiagramRender` retains the last good render across transient errors). Source autosaves on a ~1s debounce; versions are manual + auto-before-restore only (same policy as roadmaps). Public share is `/share/diagram/$token` via `sharing.getPublicDiagram` (unauthenticated, mirroring `sharing.getPublicRoadmap`). `VersionManager` was generalized into a `VersionDialog` + thin per-entity wrappers.
+**The Diagrams tool (mirrors Roadmaps' shape).** `diagrams` + `diagramVersions` Convex tables mirror `roadmaps`/`roadmapVersions`. Mermaid renders **client-side** (lazy `renderMermaid` module, `securityLevel: "strict"`); PlantUML and future engines render via **kroki.io** — `src/lib/kroki.ts` does deflate + base64url with the browser-native `CompressionStream` (no pako), and the SVG is shown as an `<img>` object URL, never inlined. The engine registry `src/lib/diagramEngines.ts` keys off `DiagramType = Doc<"diagrams">["type"]`, so adding a schema literal forces a matching registry entry. The split-view editor `/diagrams/$id` is CodeMirror 6 on the left and a debounced preview on the right (`useDiagramRender` retains the last good render across transient errors). Source autosaves on a ~1s debounce; versions are manual + auto-before-restore only (same policy as roadmaps). Public share is `/share/diagram/$token` via `sharing.getPublicDiagram` (unauthenticated, mirroring `sharing.getPublicRoadmap`). `VersionManager` was generalized into a `VersionDialog` + thin per-entity wrappers.
 
 **The editor route** `src/routes/roadmaps/$id.tsx` is the central orchestrator wiring the bundle to `TimelineView`/`ItemTable`, the slide-over `ItemEditorPanel`, and the manager dialogs (lanes/fields/milestones/settings/share/import-export). `AppShell` gates authed pages (`<Show when="signed-in">` / `<RedirectToSignIn>`).
 
@@ -46,3 +46,21 @@ Two layers in one repo:
 - **Theming:** light/dark via CSS variables in `src/styles.css`; `__root.tsx`'s `THEME_INIT_SCRIPT` sets `.light`/`.dark` on `<html>` before paint. Roadmap-specific tokens are `--rm-*`; shared classes `rm-btn-primary` / `rm-panel` / `rm-label`.
 - **Convex schema**: use the `v` validator builder; `_id`/`_creationTime` are automatic system fields (don't declare or index them). Add new shadcn components via `pnpm dlx shadcn@latest add <name>`.
 - Account UI lives in `src/integrations/clerk`. Sign-in and sign-up use Clerk with hash routing and the configured instance’s enabled methods.
+
+## Mermaid compatibility
+
+Both the shared view and the editor load the same renderer. Mermaid 13 uses the
+built-in strict, neutral SVG renderer for flowcharts, sequence, class, state,
+Gantt and ER diagrams. The demo catalog needs no extension plugins. Keep
+the last valid SVG while the user corrects a line or column error. The source
+and version history remain unchanged when the layout changes.
+
+The CodeMirror grammar highlights a subset of Mermaid. Flowcharts, sequence
+diagrams and Gantt have dedicated parsers. Class, state and ER source remains
+editable even where the highlighter lacks grammar support. Only the renderer
+decides whether a diagram is valid.
+
+The base renderer can display math, icon or HTML markup as literal text and
+substitute its own layout for ELK or hand-drawn styling. The editor and shared
+view flag those omissions when Mermaid reports them. This choice is based on
+the sample catalog. No private production documents were inspected.
