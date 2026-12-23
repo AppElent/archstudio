@@ -73,11 +73,7 @@ describe("ChatPanel", () => {
 							id: "t1",
 							name: "write_document",
 							arguments: "{}",
-							// Confirmed against @tanstack/ai-client's stream processor
-							// (message-updaters.js#updateToolCallWithOutput): the terminal
-							// state after a server tool executes is "complete", not
-							// "input-complete" (that state only means the arguments have
-							// finished streaming, before execution).
+							output: { ok: true },
 							state: "complete",
 						},
 						{ type: "text", content: "Done — added it." },
@@ -91,28 +87,37 @@ describe("ChatPanel", () => {
 		expect(screen.getByText(/Updated document/)).toBeDefined();
 	});
 
-	it("renders a failed tool-call chip", () => {
-		useChatMock.mockReturnValue({
-			...baseChat,
-			messages: [
-				{
-					id: "m1",
-					role: "assistant",
-					parts: [
-						{
-							type: "tool-call",
-							id: "t1",
-							name: "write_document",
-							arguments: "{}",
-							state: "error",
-						},
-					],
-				},
-			],
-		});
-		render(<ChatPanel docRef={{ kind: "roadmap", id: "rm1" }} />);
-		expect(screen.getByText(/Failed to update document/)).toBeDefined();
-	});
+	it.each([
+		{ state: "error", output: undefined },
+		{ state: "complete", output: { ok: false, error: "Invalid JSON" } },
+		{ state: "complete", output: undefined },
+	])(
+		"does not claim a checkpoint for a failed or unconfirmed write ($state)",
+		({ state, output }) => {
+			useChatMock.mockReturnValue({
+				...baseChat,
+				messages: [
+					{
+						id: "m1",
+						role: "assistant",
+						parts: [
+							{
+								type: "tool-call",
+								id: "t1",
+								name: "write_document",
+								arguments: "{}",
+								state,
+								output,
+							},
+						],
+					},
+				],
+			});
+			render(<ChatPanel docRef={{ kind: "roadmap", id: "rm1" }} />);
+			expect(screen.getByText(/Failed to update document/)).toBeDefined();
+			expect(screen.queryByText(/checkpoint saved/)).toBeNull();
+		},
+	);
 
 	it("disables input and shows Stop while streaming", () => {
 		useChatMock.mockReturnValue({ ...baseChat, isLoading: true });
