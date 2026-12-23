@@ -28,3 +28,9 @@ When the task matches a row, also read:
 Project decisions below bind these standards to product components, identity, and justified exceptions.
 Conform, improve, or differ as described in [working with standards](CODING_STANDARDS.md#working-with-standards).
 <!-- appelent-standards:end -->
+
+## Project decisions
+
+Keep existing Radix UI primitives for their established focus behavior and keyboard interactions. This is a project exception to the Base UI baseline. Use Lucide icons.
+
+Use the `--rm-*` tokens in [styles.css](src/styles.css) for panels, grid lines, bars and accent colors. Reuse `rm-btn-primary` for primary actions and `rm-panel` for surfaces. Keep light and dark colors paired. `THEME_INIT_SCRIPT` selects the initial theme before paint and `ThemeSync` follows changes.

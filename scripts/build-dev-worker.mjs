@@ -7,11 +7,7 @@ const builder = await createBuilder({ mode: "development" });
 await builder.buildApp();
 
 const config = JSON.parse(readFileSync("dist/server/wrangler.json", "utf8"));
-if (
-	config.name !== "archstudio-dev" ||
-	config.route ||
-	config.routes?.length
-) {
+if (config.name !== "archstudio-dev" || config.route || config.routes?.length) {
 	throw new Error(
 		"Expected the archstudio-dev Worker without production routes.",
 	);
