@@ -40,6 +40,22 @@ function ToolChip({ name, state }: { name: string; state: string }) {
 	);
 }
 
+function chatError(error: Error) {
+	if (!(error instanceof StreamHttpError)) return error.message;
+	switch (error.status) {
+		case 413:
+			return "This conversation is too long. Start a new chat or shorten your message.";
+		case 422:
+			return "This document is too large for AI editing.";
+		case 429:
+			return "Daily AI limit reached. Try again after midnight UTC.";
+		case 503:
+			return "Unable to check AI usage. Try again later.";
+		default:
+			return "Could not start the AI assistant. Check your access and try again.";
+	}
+}
+
 export function ChatPanel({
 	docRef,
 	onClose,
@@ -63,7 +79,7 @@ export function ChatPanel({
 	);
 
 	// Changing documents must create a new chat client and clear its history.
-	const { messages, sendMessage, isLoading, error, stop } = useChat({
+	const { messages, sendMessage, isLoading, error, stop, clear } = useChat({
 		connection,
 		threadId: `${docRef.kind}:${docRef.id}`,
 	});
@@ -134,9 +150,12 @@ export function ChatPanel({
 				))}
 				{error ? (
 					<div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-						{error instanceof StreamHttpError && error.status === 429
-							? "Daily AI limit reached. Try again after midnight UTC."
-							: error.message}
+						{chatError(error)}
+						{error instanceof StreamHttpError && error.status === 413 ? (
+							<button type="button" className="ml-2 underline" onClick={clear}>
+								Start new chat
+							</button>
+						) : null}
 					</div>
 				) : null}
 				<div ref={bottomRef} />

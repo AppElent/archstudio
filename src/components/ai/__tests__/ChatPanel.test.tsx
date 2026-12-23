@@ -108,6 +108,18 @@ describe("ChatPanel", () => {
 		expect(screen.getByText(/Daily AI limit.*midnight UTC/)).toBeDefined();
 	});
 
+	it("offers a reset for long conversations", () => {
+		const clear = vi.fn();
+		useChatMock.mockReturnValue({
+			...baseChat,
+			clear,
+			error: new StreamHttpError("HTTP error", 413, null),
+		});
+		render(<ChatPanel docRef={{ kind: "diagram", id: "dg1" }} />);
+		fireEvent.click(screen.getByRole("button", { name: "Start new chat" }));
+		expect(clear).toHaveBeenCalledOnce();
+	});
+
 	it("shows errors inline", () => {
 		useChatMock.mockReturnValue({
 			...baseChat,

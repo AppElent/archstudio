@@ -45,14 +45,16 @@ const docRef = { kind: "diagram", id: "doc" };
 const endpoint = "https://example.invalid/api/chat";
 const headers = { Authorization: "Bearer mock" };
 
-function request() {
+function request(
+	messages: unknown[] = [{ role: "user", id: "m", content: "Rename" }],
+) {
 	return new Request(endpoint, {
 		method: "POST",
 		headers,
 		body: JSON.stringify({
 			threadId: "diagram:doc",
 			runId: "run",
-			messages: [{ role: "user", id: "m", content: "Rename" }],
+			messages,
 			forwardedProps: { docRef },
 			context: [],
 			tools: [],
@@ -105,4 +107,59 @@ test("the v1 client sends the pinned document and receives the server stream", a
 	expect(client.getMessages().at(-1)?.parts).toContainEqual(
 		expect.objectContaining({ type: "text", content: "Done" }),
 	);
+});
+
+test("rejects attachments, oversized history, documents and unsupported models before reserving", async () => {
+	const message = { role: "user", id: "m" };
+	const attachment = {
+		type: "document",
+		source: { type: "url", url: "https://example.invalid/file" },
+	};
+	expect(
+		(await handleChat(request([{ ...message, content: [attachment] }]))).status,
+	).toBe(400);
+	expect(
+		(await handleChat(request([{ ...message, content: "a".repeat(100_001) }])))
+			.status,
+	).toBe(413);
+	read.mockResolvedValueOnce({
+		title: "Test",
+		type: "mermaid",
+		source: "a".repeat(100_001),
+	});
+	expect((await handleChat(request())).status).toBe(422);
+	vi.stubEnv("ANTHROPIC_MODEL", "unsupported");
+	expect((await handleChat(request())).status).toBe(500);
+	expect(reserve).not.toHaveBeenCalled();
+	expect(model).not.toHaveBeenCalled();
+});
+
+test("discards previous tool results and honors supported model overrides", async () => {
+	vi.stubEnv("ANTHROPIC_MODEL", "claude-sonnet-4-6");
+	chat.mockReturnValue(
+		(async function* () {
+			yield { type: "RUN_FINISHED", threadId: "diagram:doc", runId: "run" };
+		})(),
+	);
+	const response = await handleChat(
+		request([
+			{ role: "user", id: "m1", content: "Draft" },
+			{
+				role: "tool",
+				id: "r1",
+				toolCallId: "tool1",
+				content: "a".repeat(110_000),
+			},
+			{ role: "assistant", id: "a1", content: "Ready" },
+			{ role: "user", id: "m2", content: "Rename" },
+		]),
+	);
+	expect(response.status).toBe(200);
+	await response.text();
+	expect(model.mock.calls[0][0]).toBe("claude-sonnet-4-6");
+	expect(chat.mock.calls[0][0].messages).toEqual([
+		{ role: "user", content: "Draft" },
+		{ role: "assistant", content: "Ready" },
+		{ role: "user", content: "Rename" },
+	]);
 });
