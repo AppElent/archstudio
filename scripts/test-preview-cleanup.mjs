@@ -36,20 +36,20 @@ gh() {
 }
 `;
 const row = (id, deploymentType = "preview") => ({
-	name: "site-" + id,
-	previewIdentifier: "pr-" + id,
+	name: `site-${id}`,
+	previewIdentifier: `pr-${id}`,
 	deploymentType,
 });
 function run(fixture, selected = project) {
 	const temp = mkdtempSync(join(tmpdir(), "preview-test-"));
-	const proc = spawnSync("bash", ["-c", stubs + "\n" + step], {
+	const proc = spawnSync("bash", ["-c", `${stubs}\n${step}`], {
 		encoding: "utf8",
 		env: {
 			PATH: process.env.PATH,
 			TMPDIR: temp,
 			PROJECT: project,
 			FIXTURE: JSON.stringify(fixture),
-			CONVEX_DEPLOY_KEY: "preview:eric-jansen:" + selected + "|fixture",
+			CONVEX_DEPLOY_KEY: `preview:eric-jansen:${selected}|fixture`,
 			GITHUB_REPOSITORY: "AppElent/fixture",
 			GITHUB_EVENT_ACTION: "closed",
 			PREVIEW: "pr-1",
@@ -71,7 +71,7 @@ assert.equal(result.status, 0, result.stdout + result.stderr);
 assert.deepEqual(
 	result.stderr.trim().split("\n"),
 	[1, 4].map(
-		(id) => "POST https://api.convex.dev/v1/deployments/site-" + id + "/delete",
+		(id) => `POST https://api.convex.dev/v1/deployments/site-${id}/delete`,
 	),
 );
 assert.equal(run([]).status, 0);
