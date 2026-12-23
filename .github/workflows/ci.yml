@@ -24,4 +24,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Includes the strict project checks and generated API check.
       - run: pnpm verify
+      - run: node scripts/test-preview-cleanup.mjs
       - run: pnpm build
