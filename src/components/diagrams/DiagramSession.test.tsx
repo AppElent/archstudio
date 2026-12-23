@@ -70,6 +70,7 @@ async function debounce() {
 
 beforeEach(() => {
 	vi.useFakeTimers();
+	block.mockReturnValue({ status: "idle" });
 	params.id = "one";
 	backend.isAuthenticated = true;
 	read.mockImplementation(() => ({
@@ -199,27 +200,78 @@ it("resumes autosave when the outstanding save completes after reconnect", async
 
 it("allows keeping the stored version without writing or silently losing the draft", async () => {
 	update.mockRejectedValueOnce(new Error("conflict"));
-	const confirm = vi
-		.spyOn(window, "confirm")
-		.mockReturnValueOnce(false)
-		.mockReturnValueOnce(true);
-	try {
-		const { rerender } = render(<Page />);
-		typeDraft("Local");
-		await debounce();
-		read.mockReturnValue({
-			source: "Other tab",
-			title: "Example",
-			type: "mermaid",
-		});
-		rerender(<Page />);
-		fireEvent.click(screen.getByText("Discard draft"));
-		expect(screen.getByDisplayValue("Local")).toBeDefined();
-		fireEvent.click(screen.getByText("Discard draft"));
-		expect(screen.getByDisplayValue("Other tab")).toBeDefined();
-		await debounce();
-		expect(update).toHaveBeenCalledOnce();
-	} finally {
-		confirm.mockRestore();
-	}
+	const { rerender } = render(<Page />);
+	typeDraft("Local");
+	await debounce();
+	read.mockReturnValue({
+		source: "Other tab",
+		title: "Example",
+		type: "mermaid",
+	});
+	rerender(<Page />);
+	const discard = () =>
+		fireEvent.click(screen.getByRole("button", { name: "Discard draft" }));
+	discard();
+	expect(
+		screen.getByRole("alertdialog", { name: "Discard this draft?" }),
+	).toBeDefined();
+	const cancel = screen.getByRole("button", { name: "Cancel" });
+	expect(document.activeElement).toBe(cancel);
+	fireEvent.click(cancel);
+	expect(screen.getByDisplayValue("Local")).toBeDefined();
+	discard();
+	discard();
+	expect(screen.getByDisplayValue("Other tab")).toBeDefined();
+	await debounce();
+	expect(update).toHaveBeenCalledOnce();
+});
+
+it("pauses autosave until navigation is explicitly cancelled or confirmed", async () => {
+	const { rerender } = render(<Page />);
+	typeDraft("Draft");
+	expect(block).toHaveBeenLastCalledWith(
+		expect.objectContaining({ withResolver: true, enableBeforeUnload: true }),
+	);
+	const reset = vi.fn();
+	const proceed = vi.fn();
+	block.mockReturnValue({ status: "blocked", reset, proceed });
+	rerender(<Page />);
+	await debounce();
+	expect(update).not.toHaveBeenCalled();
+	expect(
+		screen.getByRole("alertdialog", { name: "Leave this diagram?" }),
+	).toBeDefined();
+	fireEvent.keyDown(document, { key: "Escape" });
+	expect(reset).toHaveBeenCalledOnce();
+	expect(proceed).not.toHaveBeenCalled();
+	block.mockReturnValue({ status: "idle" });
+	rerender(<Page />);
+	expect(screen.getByDisplayValue("Draft")).toBeDefined();
+	block.mockReturnValue({ status: "blocked", reset, proceed });
+	rerender(<Page />);
+	fireEvent.click(screen.getByRole("button", { name: "Leave diagram" }));
+	expect(proceed).toHaveBeenCalledOnce();
+	expect(reset).toHaveBeenCalledOnce();
+	expect(update).not.toHaveBeenCalled();
+});
+
+it("continues a blocked navigation when the last pending draft is saved", async () => {
+	let finish = () => {};
+	update.mockImplementationOnce(
+		() =>
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const { rerender } = render(<Page />);
+	typeDraft("Last change");
+	await debounce();
+	const proceed = vi.fn();
+	block.mockReturnValue({ status: "blocked", proceed, reset: vi.fn() });
+	rerender(<Page />);
+	expect(screen.getByText(/save is still in progress/)).toBeDefined();
+	expect(proceed).not.toHaveBeenCalled();
+	await act(async () => finish());
+	expect(proceed).toHaveBeenCalledOnce();
+	expect(screen.queryByRole("alertdialog")).toBeNull();
 });
