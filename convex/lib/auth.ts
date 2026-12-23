@@ -1,4 +1,5 @@
 import { ConvexError } from "convex/values";
+import type { AccountErrorCode } from "../../src/lib/accountMessages";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
@@ -41,6 +42,6 @@ export async function requireDiagramOwner(
 
 export async function requirePortalUser(ctx: QueryCtx): Promise<string> {
 	const identity = await ctx.auth.getUserIdentity();
-	if (!identity) throw new ConvexError({ code: "signInRequired" });
+	if (!identity) throw new ConvexError({ code: "signInRequired" satisfies AccountErrorCode });
 	return identity.subject;
 }
