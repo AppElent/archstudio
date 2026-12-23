@@ -1,4 +1,5 @@
-import { ConvexError } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
+import type { AccountErrorCode } from "../../src/lib/accountMessages";
 import type { Doc, TableNames } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
@@ -39,7 +40,18 @@ export async function summarize(ctx: QueryCtx, userId: string) {
 	return found ? { contract: 1, lastActiveAt: null, counts } : null;
 }
 
-export async function blocker(ctx: QueryCtx, userId: string) {
+export const deletionBlockerResult = v.union(
+	v.null(),
+	v.object({
+		code: v.literal("activeChatBudget" satisfies AccountErrorCode),
+		params: v.object({ until: v.number() }),
+	}),
+);
+
+export async function blocker(
+	ctx: QueryCtx,
+	userId: string,
+): Promise<Infer<typeof deletionBlockerResult>> {
 	// Clearing today's counter would let a signed-in caller reset the daily spend limit.
 	const usage = await owned(ctx, userId, "aiUsage").first();
 	if (
@@ -61,7 +73,7 @@ function readStep(cursor: string | null) {
 	try {
 		parsed = JSON.parse(cursor);
 	} catch {
-		throw new ConvexError({ code: "invalidCursor" });
+		throw new ConvexError({ code: "invalidCursor" satisfies AccountErrorCode });
 	}
 	if (
 		!Array.isArray(parsed) ||
@@ -71,7 +83,7 @@ function readStep(cursor: string | null) {
 		parsed[0] >= tables.length ||
 		(parsed[1] !== null && typeof parsed[1] !== "string")
 	) {
-		throw new ConvexError({ code: "invalidCursor" });
+		throw new ConvexError({ code: "invalidCursor" satisfies AccountErrorCode });
 	}
 	return { index: Number(parsed[0]), after: parsed[1] as string | null };
 }

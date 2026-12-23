@@ -1,5 +1,6 @@
 import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
+import { accountMessages } from "../src/lib/accountMessages";
 import { api } from "./_generated/api";
 import schema from "./schema";
 
@@ -107,9 +108,14 @@ test("the current daily chat limit cannot be reset via deletion", async () => {
 		type: "mermaid",
 	});
 	await user.mutation(api.users.reserveChat, {});
-	expect((await user.query(portal.deletionBlocker, {}))?.code).toBe(
-		"activeChatBudget",
-	);
+	const reason = await user.query(portal.deletionBlocker, {});
+	const usage = await t.run((ctx) => ctx.db.query("aiUsage").unique());
+	if (!usage) throw new Error("Missing test budget");
+	expect(reason).toEqual({
+		code: "activeChatBudget",
+		params: { until: (usage.day + 1) * 86400000 },
+	});
+	expect(reason && accountMessages.serverErrors[reason.code]).toContain("UTC");
 	await expect(
 		user.mutation(portal.deleteAppData, { expectedSubject }),
 	).rejects.toThrow("activeChatBudget");

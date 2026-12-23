@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
+import type { AccountErrorCode } from "../src/lib/accountMessages";
 import { mutation, query } from "./_generated/server";
-import { blocker, exportData, purge, summarize } from "./lib/account";
+import { blocker, deletionBlockerResult, exportData, purge, summarize } from "./lib/account";
 import { requirePortalUser } from "./lib/auth";
 
 export const summary = query({
@@ -19,10 +20,7 @@ export const summary = query({
 });
 export const deletionBlocker = query({
 	args: {},
-	returns: v.union(
-		v.null(),
-		v.object({ code: v.string(), params: v.record(v.string(), v.number()) }),
-	),
+	returns: deletionBlockerResult,
 	handler: async (ctx) => blocker(ctx, await requirePortalUser(ctx)),
 });
 export const exportPage = query({
@@ -36,7 +34,7 @@ export const exportPage = query({
 	handler: async (ctx, { cursor }) => {
 		const caller = await requirePortalUser(ctx);
 		if (cursor && cursor.length > 16384)
-			throw new ConvexError({ code: "invalidCursor" });
+			throw new ConvexError({ code: "invalidCursor" satisfies AccountErrorCode });
 		return exportData(ctx, caller, cursor);
 	},
 });
@@ -46,7 +44,7 @@ export const deleteAppData = mutation({
 	handler: async (ctx, { expectedSubject }) => {
 		const subject = await requirePortalUser(ctx);
 		if (expectedSubject.length > 512 || subject !== expectedSubject)
-			throw new ConvexError({ code: "accountChanged" });
+			throw new ConvexError({ code: "accountChanged" satisfies AccountErrorCode });
 		const reason = await blocker(ctx, subject);
 		if (reason) throw new ConvexError(reason);
 		return purge(ctx, subject);
