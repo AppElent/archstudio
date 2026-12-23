@@ -1,17 +1,12 @@
-onlyBuiltDependencies:
-  - esbuild # bundler, compiles/downloads a native binary
-  - lightningcss # CSS transformer, native binary
-  - workerd # Cloudflare Workers runtime binary (@cloudflare/vite-plugin)
-  - sharp # image processing, native binary
+# Wait three days before trusting new releases.
+minimumReleaseAge: 4320
 
-minimumReleaseAge: 4320 # 3 days — blocks the worm/account-takeover window
-
-# Persisted `pnpm approve-builds` decisions (pnpm 11 records these here,
-# separately from onlyBuiltDependencies above).
 allowBuilds:
-  # postinstall only prints a Clerk telemetry notice, no native compile —
-  # denied per default-deny policy.
-  '@clerk/shared': false
-  esbuild: true
-  sharp: true
-  workerd: true
+  esbuild: true # Bundler binary for Vite.
+  workerd: true # Local Cloudflare runtime.
+  sharp: true # Native image processing for the Workers tooling.
+  "@clerk/shared": false # Telemetry notice only.
+
+# Use the same store paths on macOS, Windows and CI.
+virtualStoreDirMaxLength: 60
+verifyDepsBeforeRun: install

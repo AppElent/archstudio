@@ -29,4 +29,4 @@ Local-first: this drives the real dev server via the Claude Preview tools. On we
 
 Check console logs (`preview_console_logs`) for errors; re-check the change in dark mode
 and at 375px width (`preview_resize`) — the two most common regressions per
-`docs/review-notes/`. Report observed behaviour, not just "tests pass."
+`docs/records/reviews/`. Report observed behaviour, not just "tests pass."

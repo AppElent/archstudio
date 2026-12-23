@@ -23,9 +23,10 @@
     "format": "biome format",
     "lint": "biome lint",
     "lint:fix": "biome check --write",
-    "check": "biome check",
+    "check": "biome check && node docs/standards/convex/check-convex-api.mjs",
     "cf-typegen": "wrangler types",
-    "deploy:dev": "pnpm exec convex dev --once && pnpm run build:development && wrangler deploy --env dev --name archstudio-dev"
+    "deploy:dev": "pnpm exec convex dev --once && pnpm run build:development && wrangler deploy --env dev --name archstudio-dev",
+    "verify": "pnpm check && node scripts/check-project.mjs --strict && pnpm typecheck && pnpm test"
   },
   "dependencies": {
     "@clerk/react": "^6.20.1",
@@ -83,9 +84,5 @@
     "vitest": "^5.1.2",
     "workbox-build": "^7.4.1",
     "wrangler": "^4.176.0"
-  },
-  "overrides": {
-    "esbuild": "^0.28.1",
-    "ws": "^8.21.0"
   }
 }
