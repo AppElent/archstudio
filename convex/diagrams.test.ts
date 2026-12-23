@@ -254,3 +254,24 @@ test("replace rejects a non-owner", async () => {
 		}),
 	).rejects.toThrow(/not found or access denied/i);
 });
+
+test("a stale editor cannot overwrite another tab's save", async () => {
+	const t = convexTest(schema, modules).withIdentity(alex);
+	const diagramId = await t.mutation(api.diagrams.create, {
+		title: "Concurrent",
+		type: "mermaid",
+	});
+	await t.mutation(api.diagrams.update, {
+		diagramId,
+		expectedSource: "",
+		source: "Newer",
+	});
+	await expect(
+		t.mutation(api.diagrams.update, {
+			diagramId,
+			expectedSource: "",
+			source: "Draft",
+		}),
+	).rejects.toThrow(/saved diagram changed/);
+	expect((await t.query(api.diagrams.get, { diagramId })).source).toBe("Newer");
+});

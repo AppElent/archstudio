@@ -48,11 +48,15 @@ export const update = mutation({
 		diagramId: v.id("diagrams"),
 		title: v.optional(v.string()),
 		type: v.optional(diagramTypeValidator),
+		expectedSource: v.optional(v.string()),
 		source: v.optional(v.string()),
 	},
 	handler: async (ctx, args) => {
-		await requireDiagramOwner(ctx, args.diagramId);
-		const { diagramId, ...patch } = args;
+		const { diagram } = await requireDiagramOwner(ctx, args.diagramId);
+		const { diagramId, expectedSource, ...patch } = args;
+		if (expectedSource !== undefined && expectedSource !== diagram.source) {
+			throw new Error("The saved diagram changed. Review it before retrying.");
+		}
 		await ctx.db.patch(diagramId, patch);
 	},
 });

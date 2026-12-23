@@ -32,7 +32,7 @@ function DiagramPage() {
 	return <DiagramSession key={id} />;
 }
 
-type Draft = { source: string } | null;
+type Draft = { source: string; base: string } | null;
 
 // Keep a draft across a lost Convex connection. Changing the account or
 // diagram creates a new editor. Never persist private source to local storage.
@@ -83,8 +83,16 @@ function DiagramEditor({
 		const timer = setTimeout(async () => {
 			setSaving(true);
 			try {
-				await update({ diagramId, source: draft.source });
-				setDraft((current) => (current === draft ? null : current));
+				await update({
+					diagramId,
+					source: draft.source,
+					expectedSource: draft.base,
+				});
+				// New typing during the request builds on the acknowledged save.
+				setDraft((current) => {
+					if (!current || current === draft) return null;
+					return { ...current, base: draft.source };
+				});
 			} catch {
 				setNeedsRetry(true);
 			} finally {
@@ -104,8 +112,10 @@ function DiagramEditor({
 
 	const source = draft?.source ?? diagram.source;
 	const handleSourceChange = (next: string) => {
-		setDraft({ source: next });
-		setNeedsRetry(false);
+		setDraft((current) => ({
+			source: next,
+			base: current?.base ?? diagram.source,
+		}));
 	};
 
 	return (
@@ -177,13 +187,30 @@ function DiagramEditor({
 						role="alert"
 						className="mb-3 flex flex-wrap items-center gap-2 text-sm"
 					>
-						Changes haven’t been saved. Review your draft before retrying.
+						{diagram.source !== draft.base ? (
+							<details className="min-w-0 max-w-full">
+								<summary className="cursor-pointer">
+									The saved diagram changed. Compare it with your draft before
+									replacing it.
+								</summary>
+								<pre className="max-h-40 overflow-auto p-2">
+									{diagram.source}
+								</pre>
+							</details>
+						) : (
+							"Changes haven’t been saved. Review your draft before retrying."
+						)}
 						<button
 							type="button"
 							className={toolbarBtn}
-							onClick={() => setNeedsRetry(false)}
+							onClick={() => {
+								setDraft({ ...draft, base: diagram.source });
+								setNeedsRetry(false);
+							}}
 						>
-							Retry save
+							{diagram.source !== draft.base
+								? "Replace saved diagram"
+								: "Retry save"}
 						</button>
 					</div>
 				) : null}

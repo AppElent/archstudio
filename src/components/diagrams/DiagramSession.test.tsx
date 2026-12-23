@@ -101,7 +101,11 @@ it("preserves a draft on disconnect and waits for review before submitting it", 
 	expect(update).not.toHaveBeenCalled();
 	fireEvent.click(screen.getByText("Retry save"));
 	await debounce();
-	expect(update).toHaveBeenCalledWith({ diagramId: "one", source: "Draft" });
+	expect(update).toHaveBeenCalledWith({
+		diagramId: "one",
+		source: "Draft",
+		expectedSource: "Original one",
+	});
 });
 
 it("does not apply the previous document's pending save to another diagram", async () => {
@@ -124,4 +128,49 @@ it("keeps a failed save visible and does not retry in a loop", async () => {
 	expect(screen.queryByText("Saved")).toBeNull();
 	await debounce();
 	expect(update).toHaveBeenCalledOnce();
+});
+
+it("keeps edits after failure local until the user reviews a changed saved copy", async () => {
+	update.mockRejectedValueOnce(new Error("conflict"));
+	const { rerender } = render(<Page />);
+	typeDraft("Draft");
+	await debounce();
+	read.mockReturnValue({
+		source: "Other tab",
+		title: "Example",
+		type: "mermaid",
+	});
+	rerender(<Page />);
+	typeDraft("Revised");
+	await debounce();
+	expect(update).toHaveBeenCalledOnce();
+	expect(screen.getByText("Other tab")).toBeDefined();
+	fireEvent.click(screen.getByText("Replace saved diagram"));
+	await debounce();
+	expect(update).toHaveBeenLastCalledWith({
+		diagramId: "one",
+		source: "Revised",
+		expectedSource: "Other tab",
+	});
+});
+
+it("uses the last acknowledged source when typing during a save", async () => {
+	let finish = () => {};
+	update.mockImplementationOnce(
+		() =>
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+	);
+	render(<Page />);
+	typeDraft("First");
+	await debounce();
+	typeDraft("Second");
+	await act(async () => finish());
+	await debounce();
+	expect(update).toHaveBeenLastCalledWith({
+		diagramId: "one",
+		source: "Second",
+		expectedSource: "First",
+	});
 });

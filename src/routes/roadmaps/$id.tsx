@@ -32,8 +32,8 @@ export const Route = createFileRoute("/roadmaps/$id")({
 	component: function RoadmapPage() {
 		const { id } = Route.useParams();
 		return (
-			<SessionGate>
-				<RoadmapEditor key={id} />
+			<SessionGate key={id}>
+				<RoadmapEditor />
 			</SessionGate>
 		);
 	},
