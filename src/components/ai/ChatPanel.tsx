@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import { fetchServerSentEvents, useChat } from "@tanstack/ai-react";
 import { BookOpen, PencilLine, Send, Sparkles, Square, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
