@@ -11,6 +11,7 @@
 import { generateSW } from "workbox-build";
 
 const { count, size, warnings } = await generateSW({
+	sourcemap: false,
 	globDirectory: "dist/client",
 	globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest}"],
 	swDest: "dist/client/sw.js",

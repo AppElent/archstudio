@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/react";
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { getContext } from "./integrations/tanstack-query/root-provider";
@@ -16,6 +17,11 @@ export function getRouter() {
 
 	setupRouterSsrQueryIntegration({ router, queryClient: context.queryClient });
 
+	if (!router.isServer && Sentry.isInitialized()) {
+		Sentry.addIntegration(
+			Sentry.tanstackRouterBrowserTracingIntegration(router),
+		);
+	}
 	return router;
 }
 

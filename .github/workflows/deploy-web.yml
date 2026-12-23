@@ -80,6 +80,9 @@ jobs:
 
       - name: Convex deploy + build
         env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_UPLOAD: production
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: |
           pnpm exec convex deploy --cmd-url-env-var-name VITE_CONVEX_URL \
@@ -94,4 +97,4 @@ jobs:
         run: pnpm exec wrangler deploy --name "$EXPECTED_WORKER"
 
       - name: Smoke check
-        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w "%{http_code}\n" https://archstudio.appelent.nl/sign-in
+        run: curl -fsS --retry 24 --retry-delay 5 --retry-all-errors -o /dev/null -w "%{http_code}\n" https://archstudio.appelent.nl/sign-in
