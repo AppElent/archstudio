@@ -11,7 +11,7 @@ const features = new Map([
 	["MATH_NOT_RENDERED", "math"],
 	["ICON_NOT_RENDERED", "icons"],
 	["HTML_NOT_RENDERED", "HTML"],
-	["LOOK_REMOVED", "hand-drawn styling"],
+	["LOOK_REMOVED", "custom styling"],
 	["ELK_NOT_INSTALLED", "ELK layout"],
 ]);
 
@@ -19,7 +19,11 @@ export async function renderMermaid(id: string, source: string) {
 	try {
 		const { svg, warnings } = await mermaid.render(id, source);
 		const unavailable = new Set(
-			warnings.flatMap(({ code }) => features.get(code) ?? []),
+			warnings.flatMap(({ code, path }) =>
+				code === "CONFIG_UNKNOWN_KEY" && path === "flowchart.defaultRenderer"
+					? "legacy layout"
+					: (features.get(code) ?? []),
+			),
 		);
 		return {
 			svg,

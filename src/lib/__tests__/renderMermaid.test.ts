@@ -37,12 +37,19 @@ it("reports the original line and column without returning an error image", asyn
 	);
 });
 
-it("warns about features omitted by the base renderer", async () => {
-	const { warning } = await renderMermaid(
-		"test",
-		"flowchart TD\nA[fa:fa-user] --> B",
-	);
-	expect(warning).toContain("icons");
+it.each([
+	["icons", "flowchart TD\nA[fa:fa-user] --> B"],
+	["math", 'flowchart TD\nA["$$x^2$$"] --> B'],
+	["HTML", `flowchart TD\nA["<img src='image.png'>"] --> B`],
+	["custom styling", "---\nconfig:\n  look: neo\n---\nflowchart TD\nA-->B"],
+	["ELK layout", "---\nconfig:\n  layout: elk\n---\nflowchart TD\nA-->B"],
+	[
+		"legacy layout",
+		'%%{init: {"flowchart": {"defaultRenderer": "elk"}}}%%\nflowchart TD\nA-->B',
+	],
+])("warns when the preview omits %s", async (label, source) => {
+	const { warning } = await renderMermaid("test", source);
+	expect(warning).toContain(label);
 });
 
 it("keeps the renderer strict even with user-supplied settings", async () => {
