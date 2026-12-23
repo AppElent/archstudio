@@ -20,3 +20,9 @@ todos.json
 .claude/settings.local.json
 .claude/worktrees/
 CLAUDE.local.md
+
+# Generated local environment files and sync state
+.dev.vars
+.dev.vars.*
+.appelent/env-state.json
+.appelent/env.lock/

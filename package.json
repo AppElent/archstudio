@@ -26,7 +26,12 @@
     "check": "biome check && node docs/standards/convex/check-convex-api.mjs",
     "cf-typegen": "wrangler types",
     "deploy:dev": "pnpm exec convex dev --once && pnpm run build:development && wrangler deploy --env dev --name archstudio-dev",
-    "verify": "pnpm check && node scripts/check-project.mjs --strict && pnpm typecheck && pnpm test"
+    "verify": "pnpm env:check && node scripts/test-environments.mjs && pnpm check && node scripts/check-project.mjs --strict && pnpm typecheck && pnpm test",
+    "env:check": "node scripts/env.mjs check",
+    "env:plan": "node scripts/env.mjs plan",
+    "env:apply": "node scripts/env.mjs apply",
+    "env:generate": "node scripts/env.mjs generate",
+    "env:exec": "node scripts/env.mjs exec"
   },
   "dependencies": {
     "@clerk/react": "^6.20.1",
@@ -34,7 +39,6 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@convex-dev/react-query": "0.1.0",
-    "@t3-oss/env-core": "^0.13.11",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/ai": "^1.15.0",
     "@tanstack/ai-anthropic": "^1.4.1",

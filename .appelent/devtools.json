@@ -3,8 +3,8 @@
   "repository": "AppElent/developer-home",
   "scope": "project",
   "ref": "main",
-  "commit": "local",
-  "manifestHash": "13f010c7b410913043a01fea13dda10ce493efbfe9f8e91a344b83a4a432e098",
+  "commit": "0e2eea643de6670a02d4b7d9608c9ba05f3a6a80",
+  "manifestHash": "0382459e87ee2cfce28580639bd93ab3c5c6fd22a8db2e9be8acca48fbfe0ac1",
   "files": {
     "docs/adr/.template.md": {
       "sha256": "f28b286102fb1a00512455a06896e5da3c47d67a14b0ee6c08fa84258af24adf",
@@ -31,8 +31,8 @@
       "version": "2.0.0"
     },
     "docs/standards/agent-permissions.md": {
-      "sha256": "25dbcb3c74c371c236e7cc70ae13a8e9f592ab60b8041397b145d9ece31f0fe3",
-      "version": "4.3.2"
+      "sha256": "c7b29a4b25a6aef48d29b649694e1a112621dceed7d5eaee2fb3709df2688270",
+      "version": "4.4.0"
     },
     "docs/standards/agent-permissions/auto-mode.json": {
       "sha256": "f1228df5081b618258a853d20dda948a6d723d535d584e575a2ab15735d30f0d"
@@ -640,7 +640,7 @@
       "version": "1.0.0"
     },
     "scripts/agent-settings.mjs": {
-      "sha256": "482122e953be65e5c087542ad89ed74a8ba12c3d25c47136cd86e7e58f1d7a36"
+      "sha256": "4d11e80513a2e8233c47b0d8f0fc736bd27d72486027fbfdf2ad2b06fd97ca41"
     },
     "scripts/baseline-mobile.mjs": {
       "sha256": "2ca4cd7d820efda7ad5b902c0c987b724d87197e2c1a4e15d446e39a1085aedf"
@@ -764,6 +764,10 @@
     },
     "scripts/workspace.mjs": {
       "sha256": "4a913d63a48fdebb952f1939d4719cc1b3096534bddcea966771440caeeca587"
+    },
+    "docs/standards/agent-permissions/environment-guards.md": {
+      "sha256": "262df7ebfa55a679a3b44e3854aa8333f630e5b2604773e5c20385b366000395",
+      "version": "1.0.0"
     }
   },
   "blocks": {
