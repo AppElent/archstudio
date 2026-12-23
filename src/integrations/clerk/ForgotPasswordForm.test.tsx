@@ -20,7 +20,11 @@ const signIn = vi.hoisted(() => ({
 	finalize: vi.fn(),
 }));
 vi.mock("@clerk/react", () => ({ useSignIn: () => ({ signIn }) }));
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.resetAllMocks();
+	signIn.status = "complete";
+});
 
 it("preserves the account and new password across a rejected code and finalizes before continuing", async () => {
 	const onSuccess = vi.fn();
@@ -60,4 +64,48 @@ it("preserves the account and new password across a rejected code and finalizes 
 		password: "a new test password",
 	});
 	expect(signIn.finalize).toHaveBeenCalledBefore(onSuccess);
+});
+
+it("retries a rejected password without consuming the email code twice", async () => {
+	const reset = signIn.resetPasswordEmailCode;
+	const ok = { error: null };
+	signIn.status = "needs_first_factor";
+	signIn.create.mockResolvedValue(ok);
+	reset.sendCode.mockResolvedValue(ok);
+	reset.verifyCode.mockImplementation(async () => {
+		signIn.status = "needs_new_password";
+		return ok;
+	});
+	reset.submitPassword
+		.mockResolvedValueOnce({ error: { errors: [{ message: "Too short" }] } })
+		.mockImplementation(async () => {
+			signIn.status = "complete";
+			return ok;
+		});
+	signIn.finalize.mockResolvedValue(ok);
+	const onSuccess = vi.fn();
+	render(<ForgotPasswordForm onSuccess={onSuccess} />);
+	fireEvent.change(screen.getByLabelText("Email"), {
+		target: { value: "planner@example.org" },
+	});
+	fireEvent.click(screen.getByText("Send code"));
+	fireEvent.change(await screen.findByLabelText("Code"), {
+		target: { value: "000003" },
+	});
+	fireEvent.change(screen.getByLabelText("New password"), {
+		target: { value: "short" },
+	});
+	fireEvent.click(screen.getByText("Reset password"));
+	expect((await screen.findByRole("alert")).textContent).toBe("Too short");
+	expect(screen.queryByLabelText("Code")).toBeNull();
+	expect(onSuccess).not.toHaveBeenCalled();
+	fireEvent.change(screen.getByLabelText("New password"), {
+		target: { value: "corrected test password" },
+	});
+	fireEvent.click(screen.getByText("Reset password"));
+	await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+	expect(reset.verifyCode).toHaveBeenCalledOnce();
+	expect(reset.submitPassword).toHaveBeenLastCalledWith({
+		password: "corrected test password",
+	});
 });

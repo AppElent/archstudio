@@ -35,7 +35,10 @@ export function ForgotPasswordForm({ onSuccess }: { onSuccess: () => void }) {
 		setError(null);
 		setLoading(true);
 		try {
-			await orThrow(signIn.resetPasswordEmailCode.verifyCode({ code }));
+			// Clerk consumes the code even if the new password is rejected.
+			if (signIn.status !== "needs_new_password") {
+				await orThrow(signIn.resetPasswordEmailCode.verifyCode({ code }));
+			}
 			await orThrow(signIn.resetPasswordEmailCode.submitPassword({ password }));
 			if (signIn.status === "complete") {
 				await orThrow(signIn.finalize());
@@ -55,14 +58,16 @@ export function ForgotPasswordForm({ onSuccess }: { onSuccess: () => void }) {
 			<form onSubmit={resetPassword} noValidate className="flex flex-col gap-3">
 				<AuthError message={error} />
 				<UsernameHint username={email} />
-				<AuthField
-					label="Code"
-					type="text"
-					autoComplete="one-time-code"
-					value={code}
-					onChange={setCode}
-					required
-				/>
+				{signIn.status !== "needs_new_password" && (
+					<AuthField
+						label="Code"
+						type="text"
+						autoComplete="one-time-code"
+						value={code}
+						onChange={setCode}
+						required
+					/>
+				)}
 				<AuthField
 					label="New password"
 					type="password"
