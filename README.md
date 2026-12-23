@@ -81,29 +81,9 @@ The Clerk provider wraps the Convex provider via `ConvexProviderWithClerk`
 - After editing anything in `convex/`, run `npx convex dev --once` to redeploy, typecheck, and
   regenerate `convex/_generated`. Commit the regenerated output with your change.
 
-## Deploy (Cloudflare Workers)
+## Cloudflare Workers
 
-The app ships as two layers: the Convex backend and a Cloudflare Worker that serves the SSR
-frontend. `VITE_CONVEX_URL` and `VITE_CLERK_PUBLISHABLE_KEY` are read from the environment at
-**build time** (there are no runtime Worker secrets), so each build is pinned to the backend it
-was built against.
-
-| Command | What it runs | Worker |
-| --- | --- | --- |
-| `npm run deploy` | `convex deploy` → `vite build` → `wrangler deploy` | `archstudio` (production) |
-| `npm run deploy:dev` | `convex dev --once` → `vite build --mode development` → `wrangler deploy --env dev` | `archstudio-dev` |
-| `npm run deploy:preview` | `convex dev --once` → `vite build --mode development` → `wrangler deploy --env preview` | preview env — see note |
-
-Worker names live in `wrangler.jsonc` (`name: "archstudio"`, `env.dev.name: "archstudio-dev"`).
-
-> **Note:** `npm run deploy:preview` targets `--env preview`, which is not yet defined in
-> `wrangler.jsonc`. Add an `env.preview` block there before using it.
-
-### One-time setup
-
-1. `wrangler login` (or provide `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` in the environment).
-2. Create the production Convex deployment (the target of `npx convex deploy`) and a separate dev
-   backend for `deploy:dev`.
-3. On **each** Convex deployment, set `CLERK_JWT_ISSUER_DOMAIN` via `npx convex env set`.
-4. Provide `VITE_CONVEX_URL` and `VITE_CLERK_PUBLISHABLE_KEY` for the build (e.g. in `.env.local`),
-   so the bundle points at the right backend and Clerk instance.
+Run `pnpm build:development` to build and check the archstudio-dev Worker without deploying.
+It requires a dev build with no custom routes. `pnpm deploy:dev` syncs the dev
+Convex backend, builds and checks the Worker, then publishes it to workers.dev.
+PR previews run through GitHub Actions. The package has no local production deploy command.
