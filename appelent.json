@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "envManifest": "env.manifest.ts",
+  "workspace": {
+    "backend": {
+      "mode": "none",
+      "project": "eric-jansen:roadmaps"
+    },
+    "install": true,
+    "outputs": {
+      "rootEnv": ".env.local"
+    },
+    "ports": {
+      "web": 3000
+    }
+  }
+}
