@@ -13,7 +13,7 @@ Local-first: this drives the real dev server via the Claude Preview tools. On we
 
 1. Start via `preview_start` with `.claude/launch.json`'s "All (dev:watch)" config
    (Convex backend + Vite together; port 3000).
-2. Seed demo data if the backend is empty: `pnpm run seed`.
+2. For signed-in checks, create throwaway documents in the UI. Preview fixtures live under a separate owner and only their shared links are visible.
 3. Use the regular sign-in form with a Clerk development account. Never put test credentials in client variables.
 
 ## Change → what to exercise

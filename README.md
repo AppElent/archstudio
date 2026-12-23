@@ -58,7 +58,6 @@ npm run check         # Biome lint + format check — must pass before committin
 npx tsc --noEmit      # Full type check (Biome does not type-check)
 npm run build         # Production/SSR build (also the best smoke test that the app compiles)
 npx convex dev --once # Deploy backend once + typecheck convex/ + regenerate convex/_generated
-npm run seed          # Seed demo data (npx convex run seed:seedDemo)
 ```
 
 ## Authentication (Clerk)

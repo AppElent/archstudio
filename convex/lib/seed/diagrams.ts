@@ -64,7 +64,7 @@ export const DEMO_DIAGRAMS: DiagramSeed[] = [
 		type: "mermaid",
 		source: FLOWCHART,
 		visibility: "link",
-		shareToken: "d1a9f0c2b3e44d5e6f7a8b9c0d1e2f30",
+		shareToken: "fixture-d1a9f0c2b3e44d5e6f7a8b9c0d1e2f30",
 		archived: false,
 	},
 	{
