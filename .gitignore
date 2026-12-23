@@ -26,3 +26,5 @@ CLAUDE.local.md
 .dev.vars.*
 .appelent/env-state.json
 .appelent/env.lock/
+# Local anonymous Convex backend
+.convex/

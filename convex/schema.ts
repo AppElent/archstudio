@@ -134,7 +134,9 @@ export default defineSchema({
 		order: v.number(),
 		showInTable: v.boolean(),
 		isSystem: v.optional(v.boolean()),
-	}).index("by_roadmap", ["roadmapId"]),
+	})
+		.index("by_user", ["userId"])
+		.index("by_roadmap", ["roadmapId"]),
 
 	lanes: defineTable({
 		roadmapId: v.id("roadmaps"),
@@ -143,7 +145,9 @@ export default defineSchema({
 		color: v.optional(v.string()),
 		order: v.number(),
 		isDefault: v.optional(v.boolean()),
-	}).index("by_roadmap", ["roadmapId"]),
+	})
+		.index("by_user", ["userId"])
+		.index("by_roadmap", ["roadmapId"]),
 
 	items: defineTable({
 		roadmapId: v.id("roadmaps"),
@@ -156,6 +160,7 @@ export default defineSchema({
 		values: v.record(v.string(), fieldValueValidator),
 		order: v.number(),
 	})
+		.index("by_user", ["userId"])
 		.index("by_roadmap", ["roadmapId"])
 		.index("by_roadmap_lane", ["roadmapId", "laneId"]),
 
@@ -165,7 +170,9 @@ export default defineSchema({
 		name: v.string(),
 		date: v.number(),
 		color: v.optional(v.string()),
-	}).index("by_roadmap", ["roadmapId"]),
+	})
+		.index("by_user", ["userId"])
+		.index("by_roadmap", ["roadmapId"]),
 
 	dependencies: defineTable({
 		roadmapId: v.id("roadmaps"),
@@ -173,6 +180,7 @@ export default defineSchema({
 		predecessorId: v.id("items"),
 		successorId: v.id("items"),
 	})
+		.index("by_user", ["userId"])
 		.index("by_roadmap", ["roadmapId"])
 		.index("by_predecessor", ["predecessorId"])
 		.index("by_successor", ["successorId"]),
@@ -183,7 +191,9 @@ export default defineSchema({
 		label: v.string(),
 		kind: v.union(v.literal("manual"), v.literal("auto")),
 		snapshot: roadmapSnapshotValidator,
-	}).index("by_roadmap", ["roadmapId"]),
+	})
+		.index("by_user", ["userId"])
+		.index("by_roadmap", ["roadmapId"]),
 
 	diagrams: defineTable({
 		userId: v.string(),
@@ -203,5 +213,7 @@ export default defineSchema({
 		label: v.string(),
 		kind: v.union(v.literal("manual"), v.literal("auto")),
 		snapshot: diagramSnapshotValidator,
-	}).index("by_diagram", ["diagramId"]),
+	})
+		.index("by_user", ["userId"])
+		.index("by_diagram", ["diagramId"]),
 });
