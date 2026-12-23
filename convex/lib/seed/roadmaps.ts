@@ -173,7 +173,7 @@ export const DEMO_ROADMAPS: RoadmapSeed[] = [
 	{
 		description: "Demo roadmap seeded for local development.",
 		visibility: "link",
-		shareToken: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+		shareToken: "fixture-a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
 		archived: false,
 		snapshot: product,
 	},

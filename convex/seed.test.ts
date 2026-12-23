@@ -1,14 +1,15 @@
 import { convexTest } from "convex-test";
-import { expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { expect, expectTypeOf, test } from "vitest";
+import { api, internal } from "./_generated/api";
+import { seedDemo } from "./seed";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
-const USER = "user_seed_test";
+const USER = "fixture:archstudio:demo";
 
 test("seedDemo inserts the expected roadmaps and diagrams", async () => {
 	const t = convexTest(schema, modules);
-	const counts = await t.mutation(api.seed.seedDemo, { userId: USER });
+	const counts = await t.mutation(internal.seed.seedDemo, {});
 	expect(counts).toEqual({ roadmaps: 4, diagrams: 7 });
 
 	const { roadmaps, diagrams } = await t.run(async (ctx) => {
@@ -28,7 +29,7 @@ test("seedDemo inserts the expected roadmaps and diagrams", async () => {
 
 test("seeded items carry their custom field values", async () => {
 	const t = convexTest(schema, modules);
-	await t.mutation(api.seed.seedDemo, { userId: USER });
+	await t.mutation(internal.seed.seedDemo, {});
 
 	const items = await t.run(async (ctx) => {
 		const all = await ctx.db
@@ -55,8 +56,8 @@ test("seeded items carry their custom field values", async () => {
 
 test("seedDemo is idempotent across re-runs", async () => {
 	const t = convexTest(schema, modules);
-	await t.mutation(api.seed.seedDemo, { userId: USER });
-	await t.mutation(api.seed.seedDemo, { userId: USER });
+	await t.mutation(internal.seed.seedDemo, {});
+	await t.mutation(internal.seed.seedDemo, {});
 
 	const counts = await t.run(async (ctx) => ({
 		roadmaps: (await ctx.db.query("roadmaps").collect()).length,
@@ -72,4 +73,22 @@ test("seedDemo is idempotent across re-runs", async () => {
 	expect(counts.items).toBeGreaterThan(0);
 	expect(counts.lanes).toBeGreaterThan(0);
 	expect(counts.fields).toBeGreaterThan(0);
+});
+
+test("only internal callers can refresh the dedicated demo fixtures", async () => {
+	expectTypeOf<typeof api>().not.toHaveProperty("seed");
+	expect(seedDemo.isInternal).toBe(true);
+	expect(seedDemo).not.toHaveProperty("isPublic");
+	const t = convexTest(schema, modules);
+	const owner = t.withIdentity({ subject: "user_seed_test" });
+	const roadmapId = await owner.mutation(api.roadmaps.create, {
+		name: "Keep roadmap", startDate: 1, endDate: 100,
+	});
+	const diagramId = await owner.mutation(api.diagrams.create, {
+		title: "Keep diagram", type: "mermaid", source: "graph TD",
+	});
+	await t.mutation(internal.seed.seedDemo, {});
+	await t.mutation(internal.seed.seedDemo, {});
+	expect(await t.run((ctx) => ctx.db.get(roadmapId))).toMatchObject({ name: "Keep roadmap" });
+	expect(await t.run((ctx) => ctx.db.get(diagramId))).toMatchObject({ title: "Keep diagram" });
 });
