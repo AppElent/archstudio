@@ -1,6 +1,6 @@
-import { HeaderUser } from "@appelent/auth";
 import { Link } from "@tanstack/react-router";
 import { Home, Map as MapIcon, Workflow } from "lucide-react";
+import HeaderUser from "@/integrations/clerk/HeaderUser";
 import ThemeToggle from "./ThemeToggle";
 
 const navLinkClass =
@@ -27,7 +27,7 @@ export function Sidebar() {
 				</Link>
 			</nav>
 			<div className="mt-auto flex items-center gap-2 px-1">
-				<HeaderUser />
+				<HeaderUser above />
 				<Link to="/account" className={navLinkClass}>
 					Account
 				</Link>

@@ -9,7 +9,7 @@ vi.mock("@tanstack/ai-react", () => ({
 	fetchServerSentEvents: vi.fn(() => ({})),
 }));
 
-vi.mock("@clerk/clerk-react", () => ({
+vi.mock("@clerk/react", () => ({
 	useAuth: () => ({ getToken: vi.fn().mockResolvedValue("jwt") }),
 }));
 

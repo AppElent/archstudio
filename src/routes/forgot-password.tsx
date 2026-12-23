@@ -1,5 +1,6 @@
-import { AuthCard, ForgotPasswordForm } from "@appelent/auth";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { AuthCard } from "@/integrations/clerk/AuthCard";
+import { ForgotPasswordForm } from "@/integrations/clerk/ForgotPasswordForm";
 
 export const Route = createFileRoute("/forgot-password")({
 	ssr: false,

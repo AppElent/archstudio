@@ -14,12 +14,7 @@ Local-first: this drives the real dev server via the Claude Preview tools. On we
 1. Start via `preview_start` with `.claude/launch.json`'s "All (dev:watch)" config
    (Convex backend + Vite together; port 3000).
 2. Seed demo data if the backend is empty: `pnpm run seed`.
-3. Auth: the sign-in screen shows a "▶ Dev: log in as test user" button (from
-   `@appelent/auth`'s `TestLoginButton`). It appears only when
-   `VITE_CLERK_PUBLISHABLE_KEY` is a `pk_test_...` key AND both `VITE_TEST_USER_EMAIL`
-   / `VITE_TEST_USER_PASSWORD` are set — if the button is missing, check `.env.local`
-   for those two vars before concluding the app can't be tested logged-in. Never invent
-   credentials.
+3. Use the regular sign-in form with a Clerk development account. Never put test credentials in client variables.
 
 ## Change → what to exercise
 

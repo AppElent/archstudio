@@ -1,5 +1,4 @@
-import { HeaderUser } from "@appelent/auth";
-import { SignedIn, SignedOut } from "@clerk/clerk-react";
+import { Show } from "@clerk/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
 	type LucideIcon,
@@ -8,6 +7,7 @@ import {
 	Workflow,
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import HeaderUser from "@/integrations/clerk/HeaderUser";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({ component: LandingPage });
@@ -59,22 +59,22 @@ const TOOLS: ToolHighlight[] = [
 function PrimaryCta({ children }: { children: string }) {
 	return (
 		<>
-			<SignedOut>
+			<Show when="signed-out">
 				<Link
 					to="/sign-in"
 					className="rounded-full bg-[var(--palm)] px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5"
 				>
 					{children}
 				</Link>
-			</SignedOut>
-			<SignedIn>
+			</Show>
+			<Show when="signed-in">
 				<Link
 					to="/dashboard"
 					className="rounded-full bg-[var(--palm)] px-6 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5"
 				>
 					Go to dashboard
 				</Link>
-			</SignedIn>
+			</Show>
 		</>
 	);
 }
@@ -135,15 +135,15 @@ function LandingPage() {
 				</div>
 				<div className="flex items-center gap-3">
 					<ThemeToggle />
-					<SignedOut>
+					<Show when="signed-out">
 						<Link
 							to="/sign-in"
 							className="rounded-full bg-[var(--palm)] px-4 py-1.5 text-sm font-semibold text-white transition hover:-translate-y-0.5"
 						>
 							Sign in
 						</Link>
-					</SignedOut>
-					<SignedIn>
+					</Show>
+					<Show when="signed-in">
 						<Link
 							to="/dashboard"
 							className="rounded-full bg-[var(--palm)] px-4 py-1.5 text-sm font-semibold text-white transition hover:-translate-y-0.5"
@@ -151,7 +151,7 @@ function LandingPage() {
 							Open app
 						</Link>
 						<HeaderUser />
-					</SignedIn>
+					</Show>
 				</div>
 			</header>
 
