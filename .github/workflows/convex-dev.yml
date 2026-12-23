@@ -1,0 +1,112 @@
+name: Convex dev
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "convex/**"
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "vite.config.ts"
+      - "wrangler.jsonc"
+      - "env.manifest.ts"
+      - "scripts/**"
+      - "convex.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/convex-dev.yml"
+  # Manual rerun of main, for a missed or failed push.
+  workflow_dispatch:
+
+# One push to dev at a time; a newer merge or manual rerun queues behind the
+# running one and replaces any older run still waiting (shown as cancelled), so
+# dev ends on the latest main.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'deploy-dev' || format('dev-refused-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  push-dev:
+    runs-on: ubuntu-latest
+    # A hung run would hold deploy-dev, and every later merge, for up to 6 hours.
+    if: vars.DEV_RELEASE == 'archstudio-dev'
+    timeout-minutes: 20
+    environment: dev
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.VITE_CLERK_PUBLISHABLE_KEY }}
+      VITE_CONVEX_URL: ${{ vars.VITE_CONVEX_URL }}
+      CLOUDFLARE_ENV: dev
+    permissions: { contents: read }
+    # CONVEX_DEPLOY_KEY is set on each step that uses it, never on the job, so
+    # install scripts and third-party actions do not see it.
+    steps:
+      - name: Guard ref
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Dev pushes run from main only (got ${GITHUB_REF})."
+          exit 1
+
+      - name: Check dev key
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          case "$CONVEX_DEPLOY_KEY" in
+            "dev:quixotic-eel-62|"?*) ;;
+            *) echo "::error::Wrong development deployment"; exit 1 ;;
+          esac
+          [[ "$VITE_CLERK_PUBLISHABLE_KEY" == pk_test_?* ]]
+          [[ "$VITE_CONVEX_URL" == "https://quixotic-eel-62.convex.cloud" ]]
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # "Re-run jobs" on an older run keeps its older commit, which would roll
+      # dev back to older functions. Start a new run on main instead.
+      - name: Guard stale re-run
+        if: github.run_attempt != '1'
+        run: |
+          git fetch -q origin main
+          head=$(git rev-parse FETCH_HEAD)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::This run pushes $GITHUB_SHA but main is at $head. Re-running it would roll dev back; run Convex dev on main instead."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22.22.2, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check environment
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/env.mjs check dev --ci
+      - run: pnpm build:development
+      - name: Guard Worker name
+        run: node scripts/guard-worker.mjs dev
+      - name: Push functions to dev
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: pnpm exec convex deploy
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm exec wrangler deploy --env dev --name archstudio-dev
+      - name: Smoke check
+        run: curl -fsS --retry 5 --retry-delay 3 --retry-all-errors -o /dev/null -w "%{http_code}\n" https://archstudio-dev.appelent.workers.dev/sign-in
+      - name: Function spec
+        shell: bash
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
+        run: |
+          spec="$RUNNER_TEMP/function-spec.json"
+          pnpm exec convex function-spec > "$spec"
+          count=$(jq -e '.functions | length' "$spec")
+          names=$(jq -er '.functions[] | .identifier // if .method and .path then "\(.method) \(.path)" else error("function without a name") end' "$spec" | sort)
+          {
+            echo "### Functions on dev: $count"
+            echo '```'
+            echo "$names"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

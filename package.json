@@ -25,7 +25,6 @@
     "lint:fix": "biome check --write",
     "check": "biome check && node docs/standards/convex/check-convex-api.mjs",
     "cf-typegen": "wrangler types",
-    "deploy:dev": "pnpm exec convex dev --once && pnpm run build:development && wrangler deploy --env dev --name archstudio-dev",
     "verify": "pnpm env:check && node scripts/test-environments.mjs && pnpm check && node scripts/check-project.mjs --strict && pnpm typecheck && pnpm test",
     "env:check": "node scripts/env.mjs check",
     "env:plan": "node scripts/env.mjs plan",
