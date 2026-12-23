@@ -10,6 +10,31 @@ function fixture() {
 		]),
 	);
 	before.diagrams.push({ _id: "demo", userId: "fixture:archstudio:demo" });
+
+	Object.assign(before.aiUsage[0], { day: 12, requests: 3 });
+	Object.assign(before.roadmaps[0], {
+		archived: true,
+		visibility: "link",
+		codeAlias: "code_1",
+	});
+	for (const diagram of before.diagrams)
+		Object.assign(diagram, { archived: false, visibility: "private" });
+	for (const table of [
+		"fields",
+		"lanes",
+		"items",
+		"milestones",
+		"dependencies",
+		"roadmapVersions",
+	])
+		before[table][0].roadmapId = "roadmaps";
+	before.diagramVersions[0].diagramId = "diagrams";
+	before.items[0].laneId = "lanes";
+	before.items.push({ ...before.items[0], _id: "next" });
+	Object.assign(before.dependencies[0], {
+		predecessorId: "items",
+		successorId: "next",
+	});
 	const after = structuredClone(before);
 	for (const [table, field] of Object.entries(ownership)) {
 		for (const row of after[table])
@@ -65,4 +90,29 @@ test("rejects missing tables, lost, duplicate or altered rows and permission cha
 		mutate(data);
 		assert.throws(() => checkContinuity(data));
 	}
+});
+
+test("stops on omissions, missing links and unchecked codes even when both projections agree", () => {
+	for (const mutate of [
+		(rows) => {
+			for (const key of Object.keys(rows)) rows[key] = [];
+		},
+
+		(rows) => delete rows.roadmaps[0].codeAlias,
+		(rows) => delete rows.aiUsage[0].requests,
+		(rows) => (rows.lanes[0].roadmapId = "missing"),
+		(rows) => (rows.items[0].laneId = "missing"),
+		(rows) => (rows.dependencies[0].successorId = "missing"),
+	]) {
+		const data = fixture();
+		mutate(data.before);
+		mutate(data.after);
+		assert.throws(() => checkContinuity(data));
+	}
+	const empty = Object.fromEntries(
+		Object.keys(ownership).map((key) => [key, []]),
+	);
+	assert.throws(() =>
+		checkContinuity({ before: empty, after: empty, verifiedPairs: [] }),
+	);
 });

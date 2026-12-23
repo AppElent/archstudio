@@ -71,7 +71,59 @@ export function checkContinuity({ before, after, verifiedPairs }) {
 			checked++;
 		}
 	}
-	requireValid(seen.size === mapping.size);
+	requireValid(checked > 0 && seen.size === mapping.size);
+	const codes = new Set();
+	function uniqueCode(row) {
+		requireValid(
+			typeof row.codeAlias === "string" &&
+				/^code_[a-zA-Z0-9]+$/.test(row.codeAlias),
+		);
+		requireValid(!codes.has(row.codeAlias));
+		codes.add(row.codeAlias);
+	}
+	for (const table of tables)
+		for (const row of after[table]) {
+			requireValid(!("token" in row) && !("shareToken" in row));
+		}
 
+	for (const doc of [...after.roadmaps, ...after.diagrams]) {
+		requireValid(typeof doc.archived === "boolean");
+		if (doc.visibility === "link") uniqueCode(doc);
+		else requireValid(doc.visibility === "private" && !("codeAlias" in doc));
+	}
+	const budgets = new Set();
+	for (const entry of after.aiUsage) {
+		requireValid(
+			!budgets.has(entry.userId) &&
+				Number.isSafeInteger(entry.day) &&
+				Number.isSafeInteger(entry.requests) &&
+				entry.requests >= 0,
+		);
+		budgets.add(entry.userId);
+	}
+	const roadmaps = index(after.roadmaps);
+	const diagrams = index(after.diagrams);
+	const lanes = index(after.lanes);
+	const items = index(after.items);
+	for (const table of [
+		"fields",
+		"lanes",
+		"items",
+		"milestones",
+		"dependencies",
+		"roadmapVersions",
+	]) {
+		for (const row of after[table]) {
+			requireValid(roadmaps.get(row.roadmapId)?.userId === row.userId);
+		}
+	}
+	for (const row of after.diagramVersions)
+		requireValid(diagrams.get(row.diagramId)?.userId === row.userId);
+	for (const row of after.items)
+		requireValid(lanes.get(row.laneId)?.roadmapId === row.roadmapId);
+	for (const row of after.dependencies) {
+		for (const endpoint of [row.predecessorId, row.successorId])
+			requireValid(items.get(endpoint)?.roadmapId === row.roadmapId);
+	}
 	return { checked, subjects: seen.size };
 }
