@@ -56,7 +56,12 @@ jobs:
             *) echo "::error::Wrong development deployment"; exit 1 ;;
           esac
           [[ "$VITE_CLERK_PUBLISHABLE_KEY" == pk_test_?* ]]
-          [[ "$VITE_CONVEX_URL" == "https://quixotic-eel-62.convex.cloud" ]]
+          [[ "$VITE_CONVEX_URL" == "https://quixotic-eel-62.eu-west-1.convex.cloud" ]]
+
+      - name: Check the client can reach the dev backend
+        run: |
+          status=$(curl -fsS --retry 3 --connect-timeout 10 --max-time 30 -o /dev/null -w "%{http_code}" "$VITE_CONVEX_URL/version")
+          [[ "$status" == 200 ]]
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
