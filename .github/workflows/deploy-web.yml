@@ -86,7 +86,7 @@ jobs:
           CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_DEPLOY_KEY }}
         run: |
           pnpm exec convex deploy --cmd-url-env-var-name VITE_CONVEX_URL \
-            --cmd "test \"\$VITE_CONVEX_URL\" = \"https://fortunate-okapi-118.convex.cloud\" && pnpm build && node scripts/guard-worker.mjs production"
+            --cmd "test \"\$VITE_CONVEX_URL\" = \"https://fortunate-okapi-118.eu-west-1.convex.cloud\" && pnpm build && node scripts/guard-worker.mjs production"
 
       - name: Guard Worker name
         run: node scripts/guard-worker.mjs production
