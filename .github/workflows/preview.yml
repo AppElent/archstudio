@@ -39,8 +39,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Deploy isolated backend and build against its URL
         env:
-          CONVEX_DEPLOY_KEY: ${{ secrets.PREVIEW_CONVEX_DEPLOY_KEY || secrets.CONVEX_DEPLOY_KEY }}
-          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PREVIEW_VITE_CLERK_PUBLISHABLE_KEY || secrets.PREVIEW_CLERK_PUBLISHABLE_KEY }}
+          CONVEX_DEPLOY_KEY: ${{ secrets.PREVIEW_CONVEX_DEPLOY_KEY }}
+          VITE_CLERK_PUBLISHABLE_KEY: ${{ vars.PREVIEW_VITE_CLERK_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
           [[ "${CONVEX_DEPLOY_KEY%%|*}" == "preview:eric-jansen:roadmaps" && "$CONVEX_DEPLOY_KEY" == *'|'?* ]] || { echo "::error::Wrong Convex preview project"; exit 1; }
@@ -56,8 +56,8 @@ jobs:
           [[ "$WORKER_NAME" == "archstudio-pr-${{ github.event.pull_request.number }}" ]]
       - name: Deploy isolated Worker
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PREVIEW_CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing preview account}" "${CLOUDFLARE_API_TOKEN:?Missing preview token}"
@@ -127,7 +127,7 @@ jobs:
       # failed install cannot skip it.
       - name: Delete Convex preview
         env:
-          CONVEX_DEPLOY_KEY: ${{ secrets.PREVIEW_CONVEX_DEPLOY_KEY || secrets.CONVEX_DEPLOY_KEY }}
+          CONVEX_DEPLOY_KEY: ${{ secrets.PREVIEW_CONVEX_DEPLOY_KEY }}
           GITHUB_EVENT_ACTION: ${{ github.event.action }}
           PREVIEW: pr-${{ github.event.pull_request.number }}
           ACTOR: ${{ github.actor }}
@@ -254,8 +254,8 @@ jobs:
       - name: Delete Worker
         if: ${{ !cancelled() }}
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PREVIEW_CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: |
           # Runs started by Dependabot (closing a superseded PR) get no secrets.
