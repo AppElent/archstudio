@@ -11,7 +11,7 @@
 			"**/src/**/*",
 			"scripts/*.{ts,mjs}",
 			"scripts/lib/*.ts",
-			"!scripts/{agent-settings,baseline*,breaking,check-project,env,run-mobile,store-screenshots,sync-devtools,weakened-checks,workspace}.mjs",
+			"!scripts/{agent-settings,baseline*,breaking,check-project,check-ruleset,env,run-mobile,store-screenshots,sync-devtools,weakened-checks,workspace}.mjs",
 			"!!docs/standards",
 			"!!docs/records",
 			"**/.vscode/**/*",

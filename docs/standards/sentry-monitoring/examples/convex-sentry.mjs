@@ -26,21 +26,50 @@ const MAX_BACKOFF_MS = 60_000;
 
 /** Strips credentials, email addresses, and logged values from error text. */
 export function sanitizeText(value) {
-	return value
-		.replace(/Bearer\s+[^\s"']+/gi, "Bearer [Filtered]")
-		.replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b/g, "[Filtered]")
-		.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[Filtered]")
-		.replace(
-			/([?&](?:token|key|password|secret|email|code|authorization)=)[^&#\s]*/gi,
-			"$1[Filtered]",
-		)
-		.replace(/^(\s*(?:Object|Value):).*$/gm, "$1 [Filtered]");
+	return (
+		value
+			// A validator error quotes caller input inline: an extra field's key,
+			// a mismatched ID or literal, which may hold backticks, quotes, URLs
+			// or addresses itself. Everything from a line's first quote to its
+			// last goes, before any other rule can consume a quote. A missing
+			// required field names a field from the validator, not the caller,
+			// so that line stays whole.
+			.replace(/^.*validator.*$/gim, (line) =>
+				MISSING_FIELD.test(line) ? line : line.replace(/[`"].*[`"]/, "[Filtered]"),
+			)
+			.replace(/^(\s*(?:Object|Value|Path):).*$/gm, "$1 [Filtered]")
+			.replace(/Bearer\s+[^\s"']+/gi, "Bearer [Filtered]")
+			.replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+\b/g, "[Filtered]")
+			.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[Filtered]")
+			.replace(
+				/([?&](?:token|key|password|secret|email|code|authorization)=)[^&#\s]*/gi,
+				"$1[Filtered]",
+			)
+	);
+}
+
+/** Convex's missing-field line, whose only quoted name comes from the validator. */
+const MISSING_FIELD =
+	/^(?:\w+: )?Object is missing the required field `[A-Za-z][\w]*`\. Consider wrapping the field validator in `v\.optional\(\.\.\.\)` if this is expected\.$/;
+
+/** Callers that run a function with no client to receive its error. */
+const UNATTENDED_CALLERS = new Set(["Scheduler", "Cron"]);
+
+/**
+ * True for a `ConvexError` a client received: a refusal the function meant to
+ * send ("not signed in", "not a member"), not a failure. The clients leave
+ * these out of Sentry too. A `ConvexError` in a scheduled job or cron has no
+ * client to show it to, so it is still a failure.
+ */
+export function isExpectedRefusal(entry) {
+	if (!/^(?:Uncaught )?ConvexError\b/.test(entry.error)) return false;
+	return !UNATTENDED_CALLERS.has(entry.caller);
 }
 
 /**
  * One `convex logs --jsonl` record as a Sentry exception, or null. Only final
- * failed completions, and only structural fields: never log lines, arguments,
- * return values, or the caller's identity.
+ * failed completions that are not expected refusals, and only structural
+ * fields: never log lines, arguments, return values, or the caller's identity.
  */
 export function executionErrorEvent(entry, { deployment, app }) {
 	if (entry?.kind !== "Completion") return null;
@@ -49,6 +78,7 @@ export function executionErrorEvent(entry, { deployment, app }) {
 	if (typeof entry.timestamp !== "number") return null;
 	// Convex retries an OCC conflict; only the final failure counts.
 	if (entry.willRetry === true) return null;
+	if (isExpectedRefusal(entry)) return null;
 	const stack = sanitizeText(entry.error);
 	const error = new Error(stack.split("\n")[0]);
 	error.stack = stack;
