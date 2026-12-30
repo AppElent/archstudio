@@ -26,13 +26,16 @@ Read only what the task needs; never preload every standard.
 | Native builds, getting one onto a phone, TestFlight, OTA updates, or releases | [Mobile distribution](docs/standards/mobile-distribution.md) |
 | Running, driving or screenshotting the mobile app on an iOS simulator | [Mobile run](docs/standards/mobile-run.md) |
 | Reporting work as done, verified, or accepted | [Verification](docs/standards/verification.md), then the project's check commands |
+| Reviewing a change or pull request, or briefing a reviewer | [Review](docs/standards/review.md) |
 | Environment variables, secrets, `env.manifest.ts`, or `env:*` scripts | [Environments](docs/standards/environments.md) |
 | Claude Code settings, hooks, allow or deny rules, or a command the deny list blocked | [Agent permissions](docs/standards/agent-permissions.md) |
 | Creating, preparing, or cleaning a worktree | [Workspaces](docs/standards/workspaces.md) |
 | Authentication | [Auth](docs/standards/auth.md) |
 | Convex functions, schema, migrations, seeds, tests, or account deletion and export | [Convex backend](docs/standards/convex.md) |
+| In-app test data, its Settings section, or `TEST_DATA_EMAILS` | [Test data](docs/standards/test-data.md) |
 | The central account portal: `convex/accountPortal.ts` or the portal that calls it | [Account portal](docs/standards/account-portal.md) |
 | Convex query reads, subscription retention, or local read caches | [Convex query caching](docs/standards/convex-query-caching.md) |
+| Writes made without signal, a write queue, or a durable outbox | [Offline writes](docs/standards/convex-query-caching/offline-writes.md) |
 | Localization | [i18n](docs/standards/i18n.md) |
 | Error reporting and source maps | [Sentry monitoring](docs/standards/sentry-monitoring.md) |
 | In-app problem reports | [Issue reporting](docs/standards/issue-reporting.md) |
