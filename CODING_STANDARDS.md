@@ -56,3 +56,7 @@ Read only what the task needs; never preload every standard.
 
 Project decisions below select implementations and explain deviations from shared defaults.
 <!-- appelent-standards:end -->
+
+## Project decisions
+
+- **Test data Settings copy and feedback** ([test data](docs/standards/test-data.md)): the "Test data" section ships English copy only, in `src/lib/accountMessages.ts`, and reports success in an inline `role="status"` line, not a toast. Scope: the Account page. Reason: ArchStudio has no localization and no toast system; every other Account action reports inline in English. Revisit when the app adds either.

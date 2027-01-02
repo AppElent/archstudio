@@ -37,7 +37,7 @@ test("seeded items carry their custom field values", async () => {
 			.query("roadmaps")
 			.withIndex("by_user", (q) => q.eq("userId", USER))
 			.collect();
-		const marketing = all.find((r) => r.name === "Marketing & GTM 2026");
+		const marketing = all.find((r) => r.name === "[Test] Marketing & GTM 2026");
 		if (!marketing) throw new Error("Marketing roadmap not seeded");
 		return await ctx.db
 			.query("items")
@@ -108,4 +108,38 @@ test("only internal callers can refresh the dedicated demo fixtures", async () =
 	expect(await t.query(api.sharing.getPublicDiagram, { shareToken: shared })).toMatchObject({ userId: USER });
 	expect(await t.run((ctx) => ctx.db.get(roadmapId))).toMatchObject({ name: "Keep roadmap" });
 	expect(await t.run((ctx) => ctx.db.get(diagramId))).toMatchObject({ title: "Keep diagram" });
+});
+
+test("seeded rows are marked test-data containers", async () => {
+	const t = convexTest(schema, modules);
+	await t.mutation(internal.seed.seedDemo, {});
+	const rows = await t.run(async (ctx) => [
+		...(await ctx.db.query("roadmaps").collect()),
+		...(await ctx.db.query("diagrams").collect()),
+	]);
+	expect(rows.length).toBeGreaterThan(0);
+	expect(rows.every((row) => row.isTestData === true)).toBe(true);
+});
+
+test("seedDemo replaces fixture rows seeded before the marker", async () => {
+	const t = convexTest(schema, modules);
+	await t.mutation(internal.seed.seedDemo, {});
+	// Rows seeded before the marker existed carry no isTestData field.
+	await t.run(async (ctx) => {
+		for (const row of await ctx.db.query("roadmaps").collect())
+			await ctx.db.patch(row._id, { isTestData: undefined });
+		for (const row of await ctx.db.query("diagrams").collect())
+			await ctx.db.patch(row._id, { isTestData: undefined });
+	});
+	await t.mutation(internal.seed.seedDemo, {});
+	const counts = await t.run(async (ctx) => ({
+		roadmaps: (await ctx.db.query("roadmaps").collect()).length,
+		diagrams: (await ctx.db.query("diagrams").collect()).length,
+	}));
+	expect(counts).toEqual({ roadmaps: 4, diagrams: 7 });
+	const shared = DEMO_DIAGRAMS.find((d) => d.shareToken)?.shareToken;
+	if (!shared) throw new Error("Missing shared fixture");
+	expect(await t.query(api.sharing.getPublicDiagram, { shareToken: shared })).toMatchObject({
+		userId: USER,
+	});
 });
