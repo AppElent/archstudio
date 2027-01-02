@@ -123,41 +123,37 @@ it("shows catalog copy for a refusal and a generic message otherwise", async () 
 	expect(capture).toHaveBeenCalledWith(unexpected);
 });
 
-it("repeats a large clear until it is done, keeping both buttons disabled", async () => {
-	let release: () => void = () => {};
-	clear.mockResolvedValueOnce({ status: "running" }).mockReturnValueOnce(
-		new Promise((resolve) => {
-			release = () => resolve({ status: "done" });
-		}),
-	);
+it("sends one call per confirmation and asks for another when cleanup is unfinished", async () => {
+	clear
+		.mockResolvedValueOnce({ status: "running" })
+		.mockResolvedValueOnce({ status: "done" });
 	render(<TestDataSettings />);
 	fireEvent.click(screen.getByRole("button", { name: "Clear test data" }));
 	fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-	await waitFor(() => expect(clear).toHaveBeenCalledTimes(2));
-	expect(screen.getByRole("button", { name: "Clearing…" })).toHaveProperty(
-		"disabled",
-		true,
+	await waitFor(() =>
+		expect(screen.getByRole("status").textContent).toBe(
+			"Part of the test data is cleared. Clear again to finish.",
+		),
 	);
-	expect(screen.getByRole("button", { name: "Load test data" })).toHaveProperty(
-		"disabled",
-		true,
-	);
-	release();
+	expect(clear).toHaveBeenCalledTimes(1);
+	fireEvent.click(screen.getByRole("button", { name: "Clear test data" }));
+	fireEvent.click(screen.getByRole("button", { name: "Clear" }));
 	await waitFor(() =>
 		expect(screen.getByRole("status").textContent).toBe("Test data cleared"),
 	);
+	expect(clear).toHaveBeenCalledTimes(2);
 });
 
-it("gives up and reports after too many steps", async () => {
+it("an unfinished load asks for another load and never calls again on its own", async () => {
 	load.mockResolvedValue({ status: "running" });
 	render(<TestDataSettings />);
 	fireEvent.click(screen.getByRole("button", { name: "Load test data" }));
 	fireEvent.click(screen.getByRole("button", { name: "Load" }));
 	await waitFor(() =>
-		expect(screen.getByRole("alert").textContent).toBe(
-			"That didn't work. Try again.",
+		expect(screen.getByRole("status").textContent).toBe(
+			"Earlier test data is partly cleared. Load again to finish.",
 		),
 	);
-	expect(load).toHaveBeenCalledTimes(50);
-	expect(capture).toHaveBeenCalledTimes(1);
+	expect(load).toHaveBeenCalledTimes(1);
+	expect(capture).not.toHaveBeenCalled();
 });

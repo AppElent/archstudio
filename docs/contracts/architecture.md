@@ -37,7 +37,7 @@ Two layers in one repo:
 - `roadmaps` and `diagrams` are test containers: `isTestData: true`, selected through `by_user_test` (`userId` plus `isTestData`).
 - `fields`, `lanes`, `items`, `milestones`, `dependencies` and `roadmapVersions` go with their test roadmap; `diagramVersions` with their test diagram. What a user adds inside a test container is test data too.
 - `aiUsage` is never test data.
-`load` gives link-shared test rows fresh share tokens; only the internal `seed:seedDemo` fixture keeps its fixed `fixture-` tokens. Seeded names start with `[Test] `. Cleanup is bounded per transaction (`ClearBudget` in `convex/lib/seed/types.ts`, by stored document size). When test data outgrows one, `load` or `clear` returns `running` and the Settings section calls again, buttons disabled, until `done`; a load seeds only in the call that finds nothing marked left. Nothing is scheduled, so no stale step can undo a later action or outlive account deletion. A closed page leaves a partial cleanup that the next Load or Clear finishes.
+`load` gives link-shared test rows fresh share tokens; only the internal `seed:seedDemo` fixture keeps its fixed `fixture-` tokens. Seeded names start with `[Test] `. Cleanup is bounded per transaction (`ClearBudget` in `convex/lib/seed/types.ts`, by stored document size). When test data outgrows one, `load` or `clear` returns `running` and the Settings section asks the user to press the same button again; a load seeds only in the call that finds nothing marked left. Each call is one confirmed click: nothing is scheduled and the client never continues on its own, so no stale step can undo a later action, outlive account deletion or act for another signed-in user.
 
 ## Conventions & gotchas
 

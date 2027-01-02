@@ -7,8 +7,9 @@ import { ClearBudget } from "./lib/seed/types";
 // In-app test data (docs/standards/test-data.md). Rows are marked test-data
 // containers; load and clear never touch the caller's other rows. Cleanup is
 // bounded per transaction: when test data outgrows one, the call returns
-// "running" and the client calls again. Nothing runs in the background, so a
-// stale step can never undo a newer action or outlive account deletion.
+// "running" and the user confirms the action again. Nothing runs in the
+// background and the client never continues on its own, so every call is a
+// fresh, confirmed action by whoever is signed in at that moment.
 
 const status = v.object({
 	status: v.union(v.literal("done"), v.literal("running")),
