@@ -37,7 +37,7 @@ Two layers in one repo:
 - `roadmaps` and `diagrams` are test containers: `isTestData: true`, selected through `by_user_test` (`userId` plus `isTestData`).
 - `fields`, `lanes`, `items`, `milestones`, `dependencies` and `roadmapVersions` go with their test roadmap; `diagramVersions` with their test diagram. What a user adds inside a test container is test data too.
 - `aiUsage` is never test data.
-`load` gives link-shared test rows fresh share tokens; only the internal `seed:seedDemo` fixture keeps its fixed `fixture-` tokens.
+`load` gives link-shared test rows fresh share tokens; only the internal `seed:seedDemo` fixture keeps its fixed `fixture-` tokens. Seeded names start with `[Test] `. Cleanup is bounded per transaction (`ClearBudget` in `convex/lib/seed/types.ts`); when test data outgrows one, `testData.step` continues it in scheduled steps and a load seeds only once nothing marked is left. A clear that is still running when the user loads again ends in one fresh set. A load still running when the user clears ends with the set loaded.
 
 ## Conventions & gotchas
 

@@ -37,7 +37,7 @@ test("seeded items carry their custom field values", async () => {
 			.query("roadmaps")
 			.withIndex("by_user", (q) => q.eq("userId", USER))
 			.collect();
-		const marketing = all.find((r) => r.name === "Marketing & GTM 2026");
+		const marketing = all.find((r) => r.name === "[Test] Marketing & GTM 2026");
 		if (!marketing) throw new Error("Marketing roadmap not seeded");
 		return await ctx.db
 			.query("items")

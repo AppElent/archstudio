@@ -14,6 +14,11 @@ const backend = { isAuthenticated: true, isLoading: false };
 const read = vi.fn();
 const load = vi.fn();
 const clear = vi.fn();
+const capture = vi.fn();
+
+vi.mock("@sentry/react", () => ({
+	captureException: (...args: unknown[]) => capture(...args),
+}));
 
 vi.mock("convex/react", () => ({
 	useConvexAuth: () => backend,
@@ -33,8 +38,9 @@ vi.mock("@convex/_generated/api", () => ({
 beforeEach(() => {
 	backend.isAuthenticated = true;
 	read.mockReset().mockReturnValue({ available: true });
-	load.mockReset().mockResolvedValue({ roadmaps: 4, diagrams: 7 });
-	clear.mockReset().mockResolvedValue(null);
+	load.mockReset().mockResolvedValue({ status: "done" });
+	clear.mockReset().mockResolvedValue({ status: "done" });
+	capture.mockReset();
 });
 afterEach(cleanup);
 
@@ -75,7 +81,7 @@ it("cancel leaves the data alone", () => {
 });
 
 it("disables both buttons while running", async () => {
-	let finish: (value: null) => void = () => {};
+	let finish: (value: { status: "done" }) => void = () => {};
 	clear.mockReturnValue(new Promise((resolve) => (finish = resolve)));
 	render(<TestDataSettings />);
 	fireEvent.click(screen.getByRole("button", { name: "Clear test data" }));
@@ -86,7 +92,7 @@ it("disables both buttons while running", async () => {
 		"disabled",
 		true,
 	);
-	finish(null);
+	finish({ status: "done" });
 	await waitFor(() =>
 		expect(screen.getByRole("status").textContent).toBe("Test data cleared"),
 	);
@@ -103,12 +109,28 @@ it("shows catalog copy for a refusal and a generic message otherwise", async () 
 		),
 	);
 
-	load.mockRejectedValueOnce(new Error("internal detail"));
+	expect(capture).not.toHaveBeenCalled();
+
+	const unexpected = new Error("internal detail");
+	load.mockRejectedValueOnce(unexpected);
 	fireEvent.click(screen.getByRole("button", { name: "Load test data" }));
 	fireEvent.click(screen.getByRole("button", { name: "Load" }));
 	await waitFor(() =>
 		expect(screen.getByRole("alert").textContent).toBe(
 			"That didn't work. Try again.",
+		),
+	);
+	expect(capture).toHaveBeenCalledWith(unexpected);
+});
+
+it("says when a large load or clear continues in the background", async () => {
+	clear.mockResolvedValueOnce({ status: "running" });
+	render(<TestDataSettings />);
+	fireEvent.click(screen.getByRole("button", { name: "Clear test data" }));
+	fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+	await waitFor(() =>
+		expect(screen.getByRole("status").textContent).toBe(
+			"Clearing a lot of test data. It disappears in a moment.",
 		),
 	);
 });

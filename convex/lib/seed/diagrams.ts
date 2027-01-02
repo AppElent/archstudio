@@ -1,4 +1,4 @@
-import type { Seeder } from "./types";
+import { CLEAR_PAGE, type Seeder, TEST_NAME_PREFIX } from "./types";
 
 export interface DiagramSeed {
 	title: string;
@@ -114,34 +114,43 @@ export const DEMO_DIAGRAMS: DiagramSeed[] = [
 
 export const diagramSeeder: Seeder = {
 	name: "diagrams",
-	async clear(ctx, userId, options) {
-		const diagrams = options?.includeUnmarked
-			? await ctx.db
-					.query("diagrams")
-					.withIndex("by_user", (q) => q.eq("userId", userId))
-					.collect()
-			: await ctx.db
-					.query("diagrams")
-					.withIndex("by_user_test", (q) =>
-						q.eq("userId", userId).eq("isTestData", true),
-					)
-					.collect();
-		for (const diagram of diagrams) {
-			const versions = await ctx.db
-				.query("diagramVersions")
-				.withIndex("by_diagram", (q) => q.eq("diagramId", diagram._id))
-				.collect();
-			for (const version of versions) {
-				await ctx.db.delete(version._id);
+	async clear(ctx, userId, budget, options) {
+		while (!budget.exhausted) {
+			const diagram = options?.includeUnmarked
+				? await ctx.db
+						.query("diagrams")
+						.withIndex("by_user", (q) => q.eq("userId", userId))
+						.first()
+				: await ctx.db
+						.query("diagrams")
+						.withIndex("by_user_test", (q) =>
+							q.eq("userId", userId).eq("isTestData", true),
+						)
+						.first();
+			if (!diagram) return true;
+			for (;;) {
+				if (budget.exhausted) return false;
+				const versions = await ctx.db
+					.query("diagramVersions")
+					.withIndex("by_diagram", (q) => q.eq("diagramId", diagram._id))
+					.take(CLEAR_PAGE);
+				if (versions.length === 0) break;
+				for (const version of versions) {
+					await ctx.db.delete(version._id);
+					budget.spend(version);
+				}
 			}
 			await ctx.db.delete(diagram._id);
+			budget.spend(diagram);
 		}
+		return false;
 	},
 	async seed(ctx, userId, options) {
-		for (const { shareToken, ...spec } of DEMO_DIAGRAMS) {
+		for (const { shareToken, title, ...spec } of DEMO_DIAGRAMS) {
 			await ctx.db.insert("diagrams", {
 				userId,
 				...spec,
+				title: `${TEST_NAME_PREFIX}${title}`,
 				shareToken: shareToken ? options.shareToken(shareToken) : undefined,
 				isTestData: true,
 			});

@@ -1,4 +1,5 @@
 import { api } from "@convex/_generated/api";
+import { captureException } from "@sentry/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { AlertDialog } from "radix-ui";
@@ -9,7 +10,7 @@ const copy = accountMessages.testData;
 
 type Action = "load" | "clear";
 type Result =
-	{ kind: "success"; action: Action } | { kind: "error"; text: string };
+	{ kind: "success"; text: string } | { kind: "error"; text: string };
 
 const DIALOG: Record<
 	Action,
@@ -20,6 +21,7 @@ const DIALOG: Record<
 		trigger: string;
 		busy: string;
 		done: string;
+		running: string;
 	}
 > = {
 	load: {
@@ -29,6 +31,7 @@ const DIALOG: Record<
 		trigger: copy.load,
 		busy: copy.loading,
 		done: copy.loaded,
+		running: copy.loadRunning,
 	},
 	clear: {
 		title: copy.clearConfirmTitle,
@@ -37,12 +40,18 @@ const DIALOG: Record<
 		trigger: copy.clear,
 		busy: copy.clearing,
 		done: copy.cleared,
+		running: copy.clearRunning,
 	},
 };
 
-/** Resolves a server failure to catalog copy; never shows raw server text. */
+/**
+ * Resolves a server failure to catalog copy; never shows raw server text.
+ * Unexpected failures (not a ConvexError) are reported.
+ */
 function failureText(caught: unknown): string {
-	if (caught instanceof ConvexError) {
+	if (!(caught instanceof ConvexError)) {
+		captureException(caught);
+	} else {
 		const code = (caught.data as { code?: unknown } | null)?.code;
 		if (typeof code === "string" && code in accountMessages.serverErrors) {
 			return accountMessages.serverErrors[
@@ -74,8 +83,11 @@ export function TestDataSettings() {
 		setRunning(action);
 		setResult(null);
 		try {
-			await (action === "load" ? load({}) : clear({}));
-			setResult({ kind: "success", action });
+			const { status } = await (action === "load" ? load({}) : clear({}));
+			setResult({
+				kind: "success",
+				text: status === "done" ? DIALOG[action].done : DIALOG[action].running,
+			});
 		} catch (caught) {
 			setResult({ kind: "error", text: failureText(caught) });
 		} finally {
@@ -105,7 +117,7 @@ export function TestDataSettings() {
 			</div>
 			{result?.kind === "success" ? (
 				<p role="status" className="mt-3 text-sm text-[var(--auth-muted)]">
-					{DIALOG[result.action].done}
+					{result.text}
 				</p>
 			) : null}
 			{result?.kind === "error" ? (

@@ -2,7 +2,7 @@ import type { Infer } from "convex/values";
 import { DEFAULT_STATUS_OPTIONS, STATUS_FIELD_KEY } from "../defaults";
 import { applySnapshot, type RoadmapSnapshot } from "../snapshot";
 import type { fieldOptionValidator } from "../../schema";
-import type { Seeder } from "./types";
+import { CLEAR_PAGE, type Seeder, TEST_NAME_PREFIX } from "./types";
 
 type FieldOption = Infer<typeof fieldOptionValidator>;
 
@@ -208,33 +208,46 @@ const CHILD_TABLES = [
 
 export const roadmapSeeder: Seeder = {
 	name: "roadmaps",
-	async clear(ctx, userId, options) {
-		const roadmaps = options?.includeUnmarked
-			? await ctx.db
-					.query("roadmaps")
-					.withIndex("by_user", (q) => q.eq("userId", userId))
-					.collect()
-			: await ctx.db
-					.query("roadmaps")
-					.withIndex("by_user_test", (q) =>
-						q.eq("userId", userId).eq("isTestData", true),
-					)
-					.collect();
-		for (const roadmap of roadmaps) {
+	async clear(ctx, userId, budget, options) {
+		while (!budget.exhausted) {
+			const roadmap = options?.includeUnmarked
+				? await ctx.db
+						.query("roadmaps")
+						.withIndex("by_user", (q) => q.eq("userId", userId))
+						.first()
+				: await ctx.db
+						.query("roadmaps")
+						.withIndex("by_user_test", (q) =>
+							q.eq("userId", userId).eq("isTestData", true),
+						)
+						.first();
+			if (!roadmap) return true;
 			// Children of a test roadmap are test data too, whoever added them.
 			for (const table of CHILD_TABLES) {
-				const rows = await ctx.db
-					.query(table)
-					.withIndex("by_roadmap", (q) => q.eq("roadmapId", roadmap._id))
-					.collect();
-				for (const row of rows) await ctx.db.delete(row._id);
+				for (;;) {
+					if (budget.exhausted) return false;
+					const rows = await ctx.db
+						.query(table)
+						.withIndex("by_roadmap", (q) => q.eq("roadmapId", roadmap._id))
+						.take(CLEAR_PAGE);
+					if (rows.length === 0) break;
+					for (const row of rows) {
+						await ctx.db.delete(row._id);
+						budget.spend(row);
+					}
+				}
 			}
 			await ctx.db.delete(roadmap._id);
+			budget.spend(roadmap);
 		}
+		return false;
 	},
 	async seed(ctx, userId, options) {
 		for (const spec of DEMO_ROADMAPS) {
-			const { snapshot } = spec;
+			const snapshot = {
+				...spec.snapshot,
+				name: `${TEST_NAME_PREFIX}${spec.snapshot.name}`,
+			};
 			const roadmapId = await ctx.db.insert("roadmaps", {
 				userId,
 				name: snapshot.name,

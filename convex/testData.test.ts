@@ -1,4 +1,4 @@
-import { convexTest } from "convex-test";
+import { convexTest, type TestConvex } from "convex-test";
 import { ConvexError } from "convex/values";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
@@ -118,8 +118,7 @@ describe("testData functions", () => {
 		const before = await owner.query(api.roadmaps.getBundle, { roadmapId: realRoadmap });
 
 		expect(await owner.mutation(api.testData.load, {})).toEqual({
-			roadmaps: DEMO_ROADMAPS.length,
-			diagrams: DEMO_DIAGRAMS.length,
+			status: "done",
 		});
 		await owner.mutation(api.testData.load, {});
 
@@ -132,6 +131,11 @@ describe("testData functions", () => {
 		expect(rows.roadmaps.filter((r) => r.isTestData)).toHaveLength(DEMO_ROADMAPS.length);
 		expect(rows.diagrams.filter((d) => d.isTestData)).toHaveLength(DEMO_DIAGRAMS.length);
 		expect(rows.roadmaps.every((r) => r.userId === OWNER.subject)).toBe(true);
+		// Every test container's name says so.
+		for (const row of [...rows.roadmaps, ...rows.diagrams]) {
+			if (!row.isTestData) continue;
+			expect("name" in row ? row.name : row.title).toMatch(/^\[Test\] /);
+		}
 		expect(await owner.query(api.roadmaps.getBundle, { roadmapId: realRoadmap })).toEqual(before);
 		expect(await t.run((ctx) => ctx.db.get(realDiagram))).toMatchObject({
 			title: "Real diagram",
@@ -177,7 +181,9 @@ describe("testData functions", () => {
 			label: "Mine",
 		});
 
-		expect(await owner.mutation(api.testData.clear, {})).toBeNull();
+		expect(await owner.mutation(api.testData.clear, {})).toEqual({
+			status: "done",
+		});
 
 		const left = await t.run(async (ctx) => ({
 			roadmaps: await ctx.db.query("roadmaps").collect(),
@@ -219,5 +225,83 @@ describe("testData functions", () => {
 			const query = "title" in row ? api.sharing.getPublicDiagram : api.sharing.getPublicRoadmap;
 			expect(await t.query(query, { shareToken: row.shareToken })).not.toBeNull();
 		}
+	});
+});
+
+describe("test data that outgrows one transaction", () => {
+	beforeEach(() => {
+		vi.stubEnv("TEST_DATA_EMAILS", LIST);
+		vi.useFakeTimers();
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.unstubAllEnvs();
+	});
+
+	async function bloat(t: TestConvex<typeof schema>) {
+		// Ten ~320 KiB versions on each test diagram: far above 16 MiB in total.
+		const source = "x".repeat(320 * 1024);
+		const diagrams = await t.run((ctx) =>
+			ctx.db
+				.query("diagrams")
+				.withIndex("by_user_test", (q) => q.eq("userId", OWNER.subject).eq("isTestData", true))
+				.collect(),
+		);
+		for (const diagram of diagrams) {
+			for (let i = 0; i < 10; i++) {
+				await t.run((ctx) =>
+					ctx.db.insert("diagramVersions", {
+						diagramId: diagram._id,
+						userId: OWNER.subject,
+						label: `v${i}`,
+						kind: "manual",
+						snapshot: { title: diagram.title, type: diagram.type, source },
+					}),
+				);
+			}
+		}
+	}
+
+	test("clear finishes in scheduled steps and keeps real data", async () => {
+		const t = convexTest({ schema, modules, transactionLimits: true });
+		const owner = t.withIdentity(OWNER);
+		const realDiagram = await owner.mutation(api.diagrams.create, {
+			title: "Real diagram",
+			type: "mermaid",
+			source: "graph TD",
+		});
+		await owner.mutation(api.testData.load, {});
+		await bloat(t);
+
+		expect(await owner.mutation(api.testData.clear, {})).toEqual({ status: "running" });
+		await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+		const left = await t.run(async (ctx) => ({
+			roadmaps: await ctx.db.query("roadmaps").collect(),
+			diagrams: await ctx.db.query("diagrams").collect(),
+			versions: await ctx.db.query("diagramVersions").collect(),
+		}));
+		expect(left.roadmaps).toEqual([]);
+		expect(left.diagrams.map((d) => d._id)).toEqual([realDiagram]);
+		expect(left.versions).toEqual([]);
+	});
+
+	test("load finishes in scheduled steps with exactly one set", async () => {
+		const t = convexTest({ schema, modules, transactionLimits: true });
+		const owner = t.withIdentity(OWNER);
+		await owner.mutation(api.testData.load, {});
+		await bloat(t);
+
+		expect(await owner.mutation(api.testData.load, {})).toEqual({ status: "running" });
+		await t.finishAllScheduledFunctions(vi.runAllTimers);
+
+		const left = await t.run(async (ctx) => ({
+			roadmaps: await ctx.db.query("roadmaps").collect(),
+			diagrams: await ctx.db.query("diagrams").collect(),
+			versions: await ctx.db.query("diagramVersions").collect(),
+		}));
+		expect(left.roadmaps).toHaveLength(DEMO_ROADMAPS.length);
+		expect(left.diagrams).toHaveLength(DEMO_DIAGRAMS.length);
+		expect(left.versions).toEqual([]);
 	});
 });
