@@ -119,9 +119,12 @@ export default defineSchema({
 		visibility: v.union(v.literal("private"), v.literal("link")),
 		shareToken: v.optional(v.string()),
 		archived: v.boolean(),
+		// Test data container (docs/standards/test-data.md); children go with it.
+		isTestData: v.optional(v.boolean()),
 	})
 		.index("by_user", ["userId"])
 		.index("by_user_archived", ["userId", "archived"])
+		.index("by_user_test", ["userId", "isTestData"])
 		.index("by_shareToken", ["shareToken"]),
 
 	fields: defineTable({
@@ -203,8 +206,11 @@ export default defineSchema({
 		visibility: v.union(v.literal("private"), v.literal("link")),
 		shareToken: v.optional(v.string()),
 		archived: v.boolean(),
+		// Test data container (docs/standards/test-data.md); versions go with it.
+		isTestData: v.optional(v.boolean()),
 	})
 		.index("by_user", ["userId"])
+		.index("by_user_test", ["userId", "isTestData"])
 		.index("by_shareToken", ["shareToken"]),
 
 	diagramVersions: defineTable({

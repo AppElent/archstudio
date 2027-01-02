@@ -1,7 +1,7 @@
 ---
 type: contract
 description: Read when changing the app shell, editing, authentication or data ownership.
-version: 1.1.0
+version: 1.2.0
 status: current
 ---
 
@@ -32,6 +32,12 @@ Two layers in one repo:
 **The Diagrams tool (mirrors Roadmaps' shape).** `diagrams` + `diagramVersions` Convex tables mirror `roadmaps`/`roadmapVersions`. Mermaid renders **client-side** (lazy `renderMermaid` module, `securityLevel: "strict"`); PlantUML and future engines render via **kroki.io** — `src/lib/kroki.ts` does deflate + base64url with the browser-native `CompressionStream` (no pako), and the SVG is shown as an `<img>` object URL, never inlined. The engine registry `src/lib/diagramEngines.ts` keys off `DiagramType = Doc<"diagrams">["type"]`, so adding a schema literal forces a matching registry entry. The split-view editor `/diagrams/$id` is CodeMirror 6 on the left and a debounced preview on the right (`useDiagramRender` retains the last good render across transient errors). Source autosaves after one second of inactivity. The editor sends the original source as `expectedSource` so the owner-checked mutation can reject a concurrent change. The field is optional for older clients. Unsaved text stays in memory during a lost Convex session. After a failure, the user can review and retry or discard the draft. Versions are manual or saved before a restore. Public share is `/share/diagram/$token` via `sharing.getPublicDiagram` (unauthenticated, mirroring `sharing.getPublicRoadmap`). `VersionManager` was generalized into a `VersionDialog` + thin per-entity wrappers.
 
 **The editor route** `src/routes/roadmaps/$id.tsx` is the central orchestrator wiring the bundle to `TimelineView`/`ItemTable`, the slide-over `ItemEditorPanel`, and the manager dialogs (lanes/fields/milestones/settings/share/import-export). Each roadmap ID gets a separate `SessionGate` so a failed load cannot block the next roadmap.
+
+**Test data** ([standard](../standards/test-data.md)). `convex/testData.ts` exposes `availability`, `load` and `clear`, gated by `testDataAllowed(ctx)` in `convex/lib/auth.ts` against `TEST_DATA_EMAILS`. The Account page shows the section only when `availability` is true. Markers per table:
+- `roadmaps` and `diagrams` are test containers: `isTestData: true`, selected through `by_user_test` (`userId` plus `isTestData`).
+- `fields`, `lanes`, `items`, `milestones`, `dependencies` and `roadmapVersions` go with their test roadmap; `diagramVersions` with their test diagram. What a user adds inside a test container is test data too.
+- `aiUsage` is never test data.
+`load` gives link-shared test rows fresh share tokens; only the internal `seed:seedDemo` fixture keeps its fixed `fixture-` tokens.
 
 ## Conventions & gotchas
 

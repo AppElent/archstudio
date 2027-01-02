@@ -10,12 +10,15 @@ export const seedDemo = internalMutation({
 	args: {},
 	returns: v.record(v.string(), v.number()),
 	handler: async (ctx) => {
+		// The namespace holds only fixtures, some seeded before the marker.
 		for (const seeder of SEEDERS) {
-			await seeder.wipe(ctx, DEMO_USER_ID);
+			await seeder.clear(ctx, DEMO_USER_ID, { includeUnmarked: true });
 		}
 		const counts: Record<string, number> = {};
 		for (const seeder of SEEDERS) {
-			counts[seeder.name] = await seeder.seed(ctx, DEMO_USER_ID);
+			counts[seeder.name] = await seeder.seed(ctx, DEMO_USER_ID, {
+				shareToken: (fixture) => fixture,
+			});
 		}
 		return counts;
 	},

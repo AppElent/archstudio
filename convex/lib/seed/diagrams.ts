@@ -114,11 +114,18 @@ export const DEMO_DIAGRAMS: DiagramSeed[] = [
 
 export const diagramSeeder: Seeder = {
 	name: "diagrams",
-	async wipe(ctx, userId) {
-		const diagrams = await ctx.db
-			.query("diagrams")
-			.withIndex("by_user", (q) => q.eq("userId", userId))
-			.collect();
+	async clear(ctx, userId, options) {
+		const diagrams = options?.includeUnmarked
+			? await ctx.db
+					.query("diagrams")
+					.withIndex("by_user", (q) => q.eq("userId", userId))
+					.collect()
+			: await ctx.db
+					.query("diagrams")
+					.withIndex("by_user_test", (q) =>
+						q.eq("userId", userId).eq("isTestData", true),
+					)
+					.collect();
 		for (const diagram of diagrams) {
 			const versions = await ctx.db
 				.query("diagramVersions")
@@ -130,9 +137,14 @@ export const diagramSeeder: Seeder = {
 			await ctx.db.delete(diagram._id);
 		}
 	},
-	async seed(ctx, userId) {
-		for (const spec of DEMO_DIAGRAMS) {
-			await ctx.db.insert("diagrams", { userId, ...spec });
+	async seed(ctx, userId, options) {
+		for (const { shareToken, ...spec } of DEMO_DIAGRAMS) {
+			await ctx.db.insert("diagrams", {
+				userId,
+				...spec,
+				shareToken: shareToken ? options.shareToken(shareToken) : undefined,
+				isTestData: true,
+			});
 		}
 		return DEMO_DIAGRAMS.length;
 	},

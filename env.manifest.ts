@@ -54,6 +54,22 @@ export const ENTRIES = [
 		},
 	},
 	{
+		// In-app test data (docs/standards/test-data.md). Production lists the
+		// owner's account; dev (shared with local) and previews the test account.
+		// Staging does not exist here. Revoke with "," (an empty value is skipped).
+		key: "testDataEmails",
+		infisicalKey: "test-data-emails",
+		description: "Comma-separated accounts that may load and clear test data; set \",\" to turn it off (an empty value is skipped)",
+		optional: true,
+		secret: false,
+		lands: {
+			"convex-functions": {
+				name: "TEST_DATA_EMAILS",
+				environments: ["dev", "preview", "production"],
+			},
+		},
+	},
+	{
 		key: "convexUrl",
 		infisicalKey: "convex-url",
 		description: "Client URL of this app's development backend.",

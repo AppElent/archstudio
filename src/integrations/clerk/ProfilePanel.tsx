@@ -1,5 +1,6 @@
 import { useClerk, useUser } from "@clerk/react";
 import { useEffect, useState } from "react";
+import { TestDataSettings } from "@/components/account/TestDataSettings";
 import { ReportProblem } from "@/monitoring/ReportProblem";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { AuthButton } from "./AuthButton";
@@ -204,6 +205,8 @@ export function ProfilePanel() {
 			</section>
 
 			<AppearanceSettings />
+
+			<TestDataSettings />
 
 			<section className="rm-panel p-4">
 				<p className="rm-label">Session</p>

@@ -30,6 +30,7 @@ import type * as roadmapVersions from "../roadmapVersions.js";
 import type * as roadmaps from "../roadmaps.js";
 import type * as seed from "../seed.js";
 import type * as sharing from "../sharing.js";
+import type * as testData from "../testData.js";
 import type * as users from "../users.js";
 
 import type {
@@ -61,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   roadmaps: typeof roadmaps;
   seed: typeof seed;
   sharing: typeof sharing;
+  testData: typeof testData;
   users: typeof users;
 }>;
 

@@ -197,48 +197,42 @@ export const DEMO_ROADMAPS: RoadmapSeed[] = [
 	},
 ];
 
+const CHILD_TABLES = [
+	"dependencies",
+	"items",
+	"fields",
+	"lanes",
+	"milestones",
+	"roadmapVersions",
+] as const;
+
 export const roadmapSeeder: Seeder = {
 	name: "roadmaps",
-	async wipe(ctx, userId) {
-		const roadmaps = await ctx.db
-			.query("roadmaps")
-			.withIndex("by_user", (q) => q.eq("userId", userId))
-			.collect();
+	async clear(ctx, userId, options) {
+		const roadmaps = options?.includeUnmarked
+			? await ctx.db
+					.query("roadmaps")
+					.withIndex("by_user", (q) => q.eq("userId", userId))
+					.collect()
+			: await ctx.db
+					.query("roadmaps")
+					.withIndex("by_user_test", (q) =>
+						q.eq("userId", userId).eq("isTestData", true),
+					)
+					.collect();
 		for (const roadmap of roadmaps) {
-			const fields = await ctx.db
-				.query("fields")
-				.withIndex("by_roadmap", (q) => q.eq("roadmapId", roadmap._id))
-				.collect();
-			for (const row of fields) await ctx.db.delete(row._id);
-
-			const lanes = await ctx.db
-				.query("lanes")
-				.withIndex("by_roadmap", (q) => q.eq("roadmapId", roadmap._id))
-				.collect();
-			for (const row of lanes) await ctx.db.delete(row._id);
-
-			const items = await ctx.db
-				.query("items")
-				.withIndex("by_roadmap", (q) => q.eq("roadmapId", roadmap._id))
-				.collect();
-			for (const row of items) await ctx.db.delete(row._id);
-
-			const milestones = await ctx.db
-				.query("milestones")
-				.withIndex("by_roadmap", (q) => q.eq("roadmapId", roadmap._id))
-				.collect();
-			for (const row of milestones) await ctx.db.delete(row._id);
-
-			const versions = await ctx.db
-				.query("roadmapVersions")
-				.withIndex("by_roadmap", (q) => q.eq("roadmapId", roadmap._id))
-				.collect();
-			for (const row of versions) await ctx.db.delete(row._id);
-
+			// Children of a test roadmap are test data too, whoever added them.
+			for (const table of CHILD_TABLES) {
+				const rows = await ctx.db
+					.query(table)
+					.withIndex("by_roadmap", (q) => q.eq("roadmapId", roadmap._id))
+					.collect();
+				for (const row of rows) await ctx.db.delete(row._id);
+			}
 			await ctx.db.delete(roadmap._id);
 		}
 	},
-	async seed(ctx, userId) {
+	async seed(ctx, userId, options) {
 		for (const spec of DEMO_ROADMAPS) {
 			const { snapshot } = spec;
 			const roadmapId = await ctx.db.insert("roadmaps", {
@@ -251,8 +245,11 @@ export const roadmapSeeder: Seeder = {
 				colorByFieldKey: snapshot.colorByFieldKey,
 				barColorMode: snapshot.barColorMode,
 				visibility: spec.visibility,
-				shareToken: spec.shareToken,
+				shareToken: spec.shareToken
+					? options.shareToken(spec.shareToken)
+					: undefined,
 				archived: spec.archived,
+				isTestData: true,
 			});
 			await applySnapshot(ctx, roadmapId, userId, snapshot);
 		}
