@@ -1,21 +1,15 @@
 import { v } from "convex/values";
-import { internal } from "./_generated/api";
-import {
-	internalMutation,
-	type MutationCtx,
-	mutation,
-	query,
-} from "./_generated/server";
+import { type MutationCtx, mutation, query } from "./_generated/server";
 import { requireTestDataUser, testDataAllowed } from "./lib/auth";
 import { SEEDERS } from "./lib/seed";
 import { ClearBudget } from "./lib/seed/types";
 
 // In-app test data (docs/standards/test-data.md). Rows are marked test-data
 // containers; load and clear never touch the caller's other rows. Cleanup is
-// bounded per transaction: when test data outgrows one, the rest runs in
-// scheduled steps. The gate runs in the public mutation, before scheduling.
+// bounded per transaction: when test data outgrows one, the call returns
+// "running" and the client calls again. Nothing runs in the background, so a
+// stale step can never undo a newer action or outlive account deletion.
 
-const next = v.union(v.literal("seed"), v.literal("none"));
 const status = v.object({
 	status: v.union(v.literal("done"), v.literal("running")),
 });
@@ -45,19 +39,9 @@ export const clear = mutation({
 	}),
 });
 
-/** Continues a load or clear that outgrew one transaction. */
-export const step = internalMutation({
-	args: { userId: v.string(), then: next },
-	returns: v.null(),
-	handler: async (ctx, { userId, then }) => {
-		await advance(ctx, userId, then);
-		return null;
-	},
-});
-
 /**
  * Runs one bounded cleanup step. Seeds only once no test data is left, in the
- * same transaction, so every load ends with exactly one set.
+ * same transaction, so every finished load leaves exactly one set.
  */
 async function advance(
 	ctx: MutationCtx,
@@ -66,10 +50,7 @@ async function advance(
 ): Promise<"done" | "running"> {
 	const budget = new ClearBudget();
 	for (const seeder of SEEDERS) {
-		if (!(await seeder.clear(ctx, userId, budget))) {
-			await ctx.scheduler.runAfter(0, internal.testData.step, { userId, then });
-			return "running";
-		}
+		if (!(await seeder.clear(ctx, userId, budget))) return "running";
 	}
 	if (then === "seed") {
 		for (const seeder of SEEDERS) {

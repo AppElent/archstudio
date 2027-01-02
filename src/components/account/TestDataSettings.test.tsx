@@ -123,14 +123,41 @@ it("shows catalog copy for a refusal and a generic message otherwise", async () 
 	expect(capture).toHaveBeenCalledWith(unexpected);
 });
 
-it("says when a large load or clear continues in the background", async () => {
-	clear.mockResolvedValueOnce({ status: "running" });
+it("repeats a large clear until it is done, keeping both buttons disabled", async () => {
+	let release: () => void = () => {};
+	clear.mockResolvedValueOnce({ status: "running" }).mockReturnValueOnce(
+		new Promise((resolve) => {
+			release = () => resolve({ status: "done" });
+		}),
+	);
 	render(<TestDataSettings />);
 	fireEvent.click(screen.getByRole("button", { name: "Clear test data" }));
 	fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+	await waitFor(() => expect(clear).toHaveBeenCalledTimes(2));
+	expect(screen.getByRole("button", { name: "Clearing…" })).toHaveProperty(
+		"disabled",
+		true,
+	);
+	expect(screen.getByRole("button", { name: "Load test data" })).toHaveProperty(
+		"disabled",
+		true,
+	);
+	release();
 	await waitFor(() =>
-		expect(screen.getByRole("status").textContent).toBe(
-			"Clearing a lot of test data. It disappears in a moment.",
+		expect(screen.getByRole("status").textContent).toBe("Test data cleared"),
+	);
+});
+
+it("gives up and reports after too many steps", async () => {
+	load.mockResolvedValue({ status: "running" });
+	render(<TestDataSettings />);
+	fireEvent.click(screen.getByRole("button", { name: "Load test data" }));
+	fireEvent.click(screen.getByRole("button", { name: "Load" }));
+	await waitFor(() =>
+		expect(screen.getByRole("alert").textContent).toBe(
+			"That didn't work. Try again.",
 		),
 	);
+	expect(load).toHaveBeenCalledTimes(50);
+	expect(capture).toHaveBeenCalledTimes(1);
 });

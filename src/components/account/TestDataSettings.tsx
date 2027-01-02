@@ -8,6 +8,12 @@ import { accountMessages } from "@/lib/accountMessages";
 
 const copy = accountMessages.testData;
 
+/**
+ * Each call clears a bounded amount and returns "running" while marked rows
+ * are left; 50 steps cover about 150 MiB of test data.
+ */
+const MAX_STEPS = 50;
+
 type Action = "load" | "clear";
 type Result =
 	{ kind: "success"; text: string } | { kind: "error"; text: string };
@@ -21,7 +27,6 @@ const DIALOG: Record<
 		trigger: string;
 		busy: string;
 		done: string;
-		running: string;
 	}
 > = {
 	load: {
@@ -31,7 +36,6 @@ const DIALOG: Record<
 		trigger: copy.load,
 		busy: copy.loading,
 		done: copy.loaded,
-		running: copy.loadRunning,
 	},
 	clear: {
 		title: copy.clearConfirmTitle,
@@ -40,7 +44,6 @@ const DIALOG: Record<
 		trigger: copy.clear,
 		busy: copy.clearing,
 		done: copy.cleared,
-		running: copy.clearRunning,
 	},
 };
 
@@ -83,11 +86,17 @@ export function TestDataSettings() {
 		setRunning(action);
 		setResult(null);
 		try {
-			const { status } = await (action === "load" ? load({}) : clear({}));
-			setResult({
-				kind: "success",
-				text: status === "done" ? DIALOG[action].done : DIALOG[action].running,
-			});
+			const call = action === "load" ? load : clear;
+			for (let step = 0; step < MAX_STEPS; step++) {
+				const { status } = await call({});
+				if (status === "done") {
+					setResult({ kind: "success", text: DIALOG[action].done });
+					return;
+				}
+			}
+			throw new Error(
+				`Test data ${action} did not finish in ${MAX_STEPS} steps`,
+			);
 		} catch (caught) {
 			setResult({ kind: "error", text: failureText(caught) });
 		} finally {

@@ -23,7 +23,6 @@ export const accountMessages = {
 		loadConfirm: "Load",
 		loading: "Loading…",
 		loaded: "Test data loaded",
-		loadRunning: "Replacing a lot of test data. It appears here in a moment.",
 		clear: "Clear test data",
 		clearConfirmTitle: "Clear test data?",
 		clearConfirmBody:
@@ -31,7 +30,6 @@ export const accountMessages = {
 		clearConfirm: "Clear",
 		clearing: "Clearing…",
 		cleared: "Test data cleared",
-		clearRunning: "Clearing a lot of test data. It disappears in a moment.",
 		cancel: "Cancel",
 		failed: "That didn't work. Try again.",
 	},

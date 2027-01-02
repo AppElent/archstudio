@@ -1,29 +1,32 @@
+import { getDocumentSize } from "convex/values";
+import type { Doc, TableNames } from "../../_generated/dataModel";
 import type { MutationCtx } from "../../_generated/server";
 
 /** Every seeded container's name says it is test data. */
 export const TEST_NAME_PREFIX = "[Test] ";
 
 /** Rows read per cleanup query. A row can be close to 1 MiB (snapshots). */
-export const CLEAR_PAGE = 8;
+export const CLEAR_PAGE = 4;
 
 /**
  * Bounds one transaction's cleanup under Convex's limits (16 MiB read, 16,000
- * documents written). The byte budget plus one full page of the largest
- * documents stays below the read limit. Cleanup stops once it is spent and the
- * caller schedules another step.
+ * documents written). Deleting a row reads it again, so a row counts twice:
+ * twice the byte budget plus one full page of the largest documents stays
+ * below the read limit. Cleanup stops once it is spent; the
+ * caller runs another step in a new transaction.
  */
 export class ClearBudget {
 	private bytes = 0;
 	private docs = 0;
 
 	constructor(
-		private readonly maxBytes = 4 * 1024 * 1024,
+		private readonly maxBytes = 3 * 1024 * 1024,
 		private readonly maxDocs = 2000,
 	) {}
 
-	/** Records a deleted row. */
-	spend(row: object): void {
-		this.bytes += JSON.stringify(row).length;
+	/** Records a deleted row by its stored size in bytes. */
+	spend(row: Doc<TableNames>): void {
+		this.bytes += getDocumentSize(row);
 		this.docs += 1;
 	}
 

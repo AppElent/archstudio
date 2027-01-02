@@ -231,16 +231,26 @@ describe("testData functions", () => {
 describe("test data that outgrows one transaction", () => {
 	beforeEach(() => {
 		vi.stubEnv("TEST_DATA_EMAILS", LIST);
-		vi.useFakeTimers();
 	});
 	afterEach(() => {
-		vi.useRealTimers();
 		vi.unstubAllEnvs();
 	});
 
-	async function bloat(t: TestConvex<typeof schema>) {
+	// Repeats a call as the Settings section does, until it reports done.
+	async function untilDone(call: () => Promise<{ status: "done" | "running" }>) {
+		const statuses: string[] = [];
+		for (let step = 0; step < 50; step++) {
+			const { status } = await call();
+			statuses.push(status);
+			if (status === "done") return statuses;
+		}
+		throw new Error("did not finish");
+	}
+
+	async function bloat(t: TestConvex<typeof schema>, char = "x") {
 		// Ten ~320 KiB versions on each test diagram: far above 16 MiB in total.
-		const source = "x".repeat(320 * 1024);
+		// A multibyte character takes three bytes per UTF-16 code unit.
+		const source = char.repeat(320 * 1024);
 		const diagrams = await t.run((ctx) =>
 			ctx.db
 				.query("diagrams")
@@ -262,7 +272,7 @@ describe("test data that outgrows one transaction", () => {
 		}
 	}
 
-	test("clear finishes in scheduled steps and keeps real data", async () => {
+	test("clear finishes in steps and keeps real data", async () => {
 		const t = convexTest({ schema, modules, transactionLimits: true });
 		const owner = t.withIdentity(OWNER);
 		const realDiagram = await owner.mutation(api.diagrams.create, {
@@ -273,8 +283,9 @@ describe("test data that outgrows one transaction", () => {
 		await owner.mutation(api.testData.load, {});
 		await bloat(t);
 
-		expect(await owner.mutation(api.testData.clear, {})).toEqual({ status: "running" });
-		await t.finishAllScheduledFunctions(vi.runAllTimers);
+		const statuses = await untilDone(() => owner.mutation(api.testData.clear, {}));
+		expect(statuses[0]).toBe("running");
+		expect(statuses.at(-1)).toBe("done");
 
 		const left = await t.run(async (ctx) => ({
 			roadmaps: await ctx.db.query("roadmaps").collect(),
@@ -286,14 +297,41 @@ describe("test data that outgrows one transaction", () => {
 		expect(left.versions).toEqual([]);
 	});
 
-	test("load finishes in scheduled steps with exactly one set", async () => {
+	test("multibyte content is measured in bytes, not characters", async () => {
+		const t = convexTest({ schema, modules, transactionLimits: true });
+		const owner = t.withIdentity(OWNER);
+		await owner.mutation(api.testData.load, {});
+		await bloat(t, "界");
+		expect((await untilDone(() => owner.mutation(api.testData.clear, {}))).at(-1)).toBe("done");
+		expect(await t.run((ctx) => ctx.db.query("diagramVersions").collect())).toEqual([]);
+	});
+
+	test("a finished load after an unfinished clear leaves one fresh set", async () => {
+		const t = convexTest({ schema, modules, transactionLimits: true });
+		const owner = t.withIdentity(OWNER);
+		await owner.mutation(api.testData.load, {});
+		await bloat(t);
+		expect(await owner.mutation(api.testData.clear, {})).toEqual({ status: "running" });
+		await untilDone(() => owner.mutation(api.testData.load, {}));
+		const left = await t.run(async (ctx) => ({
+			roadmaps: await ctx.db.query("roadmaps").collect(),
+			diagrams: await ctx.db.query("diagrams").collect(),
+		}));
+		expect(left.roadmaps).toHaveLength(DEMO_ROADMAPS.length);
+		expect(left.diagrams).toHaveLength(DEMO_DIAGRAMS.length);
+		// Nothing was left behind to run later.
+		expect(await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect())).toEqual([]);
+	});
+
+	test("load finishes in steps with exactly one set", async () => {
 		const t = convexTest({ schema, modules, transactionLimits: true });
 		const owner = t.withIdentity(OWNER);
 		await owner.mutation(api.testData.load, {});
 		await bloat(t);
 
-		expect(await owner.mutation(api.testData.load, {})).toEqual({ status: "running" });
-		await t.finishAllScheduledFunctions(vi.runAllTimers);
+		const statuses = await untilDone(() => owner.mutation(api.testData.load, {}));
+		expect(statuses[0]).toBe("running");
+		expect(statuses.at(-1)).toBe("done");
 
 		const left = await t.run(async (ctx) => ({
 			roadmaps: await ctx.db.query("roadmaps").collect(),
